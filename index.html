@@ -1,0 +1,1061 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AnaTui — A Sanctuary Above the Lake</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400;1,500;1,600&family=Jost:wght@200;300;400;500&display=swap" rel="stylesheet">
+
+  <style>
+    /* Jost draws macron vowels incorrectly; these characters use a matching League Spartan subset */
+    @font-face {
+      font-family: 'AnaTui Macrons';
+      font-style: normal;
+      font-weight: 100 900;
+      font-display: swap;
+      src: url('brand_assets/fonts/league-spartan-macrons.woff2') format('woff2');
+      unicode-range: U+0100-0101, U+0112-0113, U+012A-012B, U+014C-014D, U+016A-016B;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html { font-size: 62.5%; min-height: 100%; }
+
+    body {
+      font-family: 'AnaTui Macrons', 'Jost', system-ui, sans-serif;
+      font-size: 1.6rem;
+      line-height: 1.6;
+      background: #F5F0E8;
+      color: #444446;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+      margin: 0;
+    }
+
+    ::selection { color: #fff; background: #1F1810; }
+
+    /* ── NAV ─────────────────────────────────────────── */
+    .nav {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 2.2rem 4.5rem;
+      transition: background-color 0.35s ease, padding 0.35s ease;
+    }
+    .nav.scrolled {
+      background-color: #1F1810;
+      padding-top: 1.4rem;
+      padding-bottom: 1.4rem;
+    }
+    .nav-logo { height: 4.4rem; display: block; }
+    .nav-links {
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 4rem;
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+    .nav-links a {
+      font-family: 'AnaTui Macrons', 'Jost', sans-serif;
+      font-size: 1.1rem;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: rgba(255,255,255,0.88);
+      text-decoration: none;
+      padding: 0.6rem 0;
+      position: relative;
+      transition: color 0.2s ease;
+    }
+    .nav-links a::after {
+      content: '';
+      position: absolute;
+      left: 0; right: 0; bottom: 0;
+      height: 1px;
+      background: #B08D57;
+      transform: scaleX(0);
+      transform-origin: left;
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .nav-links a:hover { color: #fff; }
+    .nav-links a:hover::after { transform: scaleX(1); }
+    .nav-links a:active { color: #B08D57; }
+    .nav-links a:focus-visible { outline: 2px solid #B08D57; outline-offset: 4px; }
+    .nav-actions { display: flex; align-items: center; gap: 1.6rem; }
+    .nav-toggle {
+      display: none;
+      width: 4.2rem;
+      height: 4.2rem;
+      background: none;
+      border: 1px solid rgba(255,255,255,0.35);
+      cursor: pointer;
+      position: relative;
+      z-index: 102;
+    }
+    .nav-toggle span {
+      position: absolute;
+      left: 1.1rem; right: 1.1rem;
+      height: 1.5px;
+      background: #fff;
+      transition: transform 0.3s ease, opacity 0.2s ease;
+    }
+    .nav-toggle span:nth-child(1) { top: 1.45rem; }
+    .nav-toggle span:nth-child(2) { top: 2.05rem; }
+    .nav-toggle span:nth-child(3) { top: 2.65rem; }
+    .nav.open .nav-toggle span:nth-child(1) { transform: translateY(0.6rem) rotate(45deg); }
+    .nav.open .nav-toggle span:nth-child(2) { opacity: 0; }
+    .nav.open .nav-toggle span:nth-child(3) { transform: translateY(-0.6rem) rotate(-45deg); }
+    .nav-toggle:focus-visible { outline: 2px solid #B08D57; outline-offset: 2px; }
+    .btn-teal-sm {
+      font-family: 'AnaTui Macrons', 'Jost', sans-serif;
+      font-size: 1.05rem;
+      font-weight: 500;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: #fff;
+      background: #2E5C50;
+      border: none;
+      padding: 0.9rem 2.2rem;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-block;
+      transition: background 0.2s ease;
+    }
+    .btn-teal-sm:hover { background: #3D7A6B; }
+    .btn-teal-sm:focus-visible { outline: 2px solid #B08D57; outline-offset: 2px; }
+
+    /* ── HERO ────────────────────────────────────────── */
+    .hero {
+      position: relative;
+      width: 100%;
+      height: 92vh;
+      min-height: 58rem;
+      overflow: hidden;
+    }
+    .hero-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center;
+      filter: brightness(1.15) saturate(1.05);
+    }
+    .hero-overlay {
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 42% 30% at 50% 50%, rgba(31,24,16,0.30), rgba(31,24,16,0) 100%),
+        linear-gradient(
+          to bottom,
+          rgba(31,24,16,0.30) 0%,
+          rgba(31,24,16,0.04) 40%,
+          rgba(31,24,16,0.08) 60%,
+          rgba(31,24,16,0.40) 100%
+        );
+    }
+    .hero-content {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 2rem;
+    }
+    .hero-logo {
+      height: clamp(5.6rem, 9vw, 8.4rem);
+      width: auto;
+      margin-bottom: 2.6rem;
+      filter: drop-shadow(0 2px 12px rgba(0,0,0,0.35));
+    }
+    .hero-divider {
+      display: flex;
+      align-items: center;
+      gap: 1.4rem;
+      width: min(32rem, 64vw);
+      margin: 0 auto 3rem;
+      filter: drop-shadow(0 1px 6px rgba(0,0,0,0.35));
+    }
+    .hero-divider::before,
+    .hero-divider::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+    }
+    .hero-divider::before { background: linear-gradient(to right, rgba(255,255,255,0), rgba(255,255,255,0.85)); }
+    .hero-divider::after  { background: linear-gradient(to left, rgba(255,255,255,0), rgba(255,255,255,0.85)); }
+    .hero-divider span {
+      width: 0.7rem;
+      height: 0.7rem;
+      background: #C9A97A;
+      transform: rotate(45deg);
+      flex-shrink: 0;
+    }
+    .hero-title {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: clamp(4.2rem, 8.5vw, 9rem);
+      font-weight: 300;
+      color: #fff;
+      line-height: 1.0;
+      letter-spacing: -0.025em;
+      margin: -0.11em 0 1.8rem;
+      text-shadow: 0 2px 24px rgba(0,0,0,0.28);
+    }
+    .hero-sub {
+      font-family: 'AnaTui Macrons', 'Jost', sans-serif;
+      font-size: 1.05rem;
+      font-weight: 400;
+      letter-spacing: 0.28em;
+      text-transform: uppercase;
+      color: rgba(255,255,255,0.82);
+      text-shadow: 0 1px 10px rgba(20,16,11,0.55);
+    }
+    .hero-rule {
+      width: 3.8rem;
+      height: 2px;
+      background: #2E5C50;
+      margin: 1.4rem auto 0;
+    }
+
+    /* ── SHARED ──────────────────────────────────────── */
+    .eyebrow {
+      font-family: 'AnaTui Macrons', 'Jost', sans-serif;
+      font-size: 1rem;
+      font-weight: 500;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: #B08D57;
+      margin: 0 0 1.6rem;
+    }
+    .display-heading {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-weight: 300;
+      line-height: 1.08;
+      letter-spacing: -0.022em;
+    }
+
+    .btn-outline {
+      display: inline-block;
+      font-family: 'AnaTui Macrons', 'Jost', sans-serif;
+      font-size: 1.05rem;
+      font-weight: 500;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: #1F1810;
+      border: 1.5px solid #1F1810;
+      padding: 1rem 2.4rem;
+      text-decoration: none;
+      cursor: pointer;
+      background: transparent;
+      transition: background 0.22s ease, color 0.22s ease;
+      white-space: nowrap;
+    }
+    .btn-outline:hover { background: #1F1810; color: #F5F0E8; }
+    .btn-outline:focus-visible { outline: 2px solid #B08D57; outline-offset: 2px; }
+
+    .btn-outline-light {
+      display: inline-block;
+      font-family: 'AnaTui Macrons', 'Jost', sans-serif;
+      font-size: 1.05rem;
+      font-weight: 500;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: #fff;
+      border: 1.5px solid rgba(255,255,255,0.65);
+      padding: 1rem 2.4rem;
+      text-decoration: none;
+      cursor: pointer;
+      background: transparent;
+      transition: background 0.22s ease;
+      white-space: nowrap;
+    }
+    .btn-outline-light:hover { background: rgba(255,255,255,0.12); }
+    .btn-outline-light:focus-visible { outline: 2px solid #B08D57; outline-offset: 2px; }
+
+    .btn-teal {
+      display: inline-block;
+      font-family: 'AnaTui Macrons', 'Jost', sans-serif;
+      font-size: 1.05rem;
+      font-weight: 500;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: #fff;
+      background: #2E5C50;
+      border: none;
+      padding: 1rem 2.4rem;
+      text-decoration: none;
+      cursor: pointer;
+      transition: background 0.22s ease;
+      white-space: nowrap;
+    }
+    .btn-teal:hover { background: #3D7A6B; }
+    .btn-teal:focus-visible { outline: 2px solid #B08D57; outline-offset: 2px; }
+
+    /* ── ABOUT ───────────────────────────────────────── */
+    .about {
+      background: #fff;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+    }
+    .about-photo {
+      width: 100%;
+      height: 58rem;
+      object-fit: cover;
+      display: block;
+    }
+    .about-copy {
+      padding: 9rem 7rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: flex-start;
+    }
+    .about-copy .display-heading {
+      font-size: clamp(3rem, 4vw, 4.8rem);
+      color: #1F1810;
+      margin: 0 0 2.8rem;
+    }
+    .about-copy p {
+      font-size: 1.45rem;
+      line-height: 1.75;
+      color: #666;
+      margin: 0 0 3.5rem;
+      max-width: 44ch;
+    }
+
+    /* ── NEWSLETTER BAR ──────────────────────────────── */
+    .nl-bar {
+      background: #46503E;
+      padding: 3.2rem 8rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 3rem;
+    }
+    .nl-bar-text h3 {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: 2.6rem;
+      font-weight: 400;
+      color: #fff;
+      margin: 0 0 0.4rem;
+    }
+    .nl-bar-text p {
+      font-size: 1.3rem;
+      color: rgba(255,255,255,0.58);
+      margin: 0;
+    }
+    .nl-form {
+      display: flex;
+      flex-shrink: 0;
+    }
+    .nl-input {
+      font-family: 'AnaTui Macrons', 'Jost', sans-serif;
+      font-size: 1.3rem;
+      padding: 1.05rem 1.8rem;
+      border: 1px solid rgba(255,255,255,0.28);
+      background: rgba(255,255,255,0.1);
+      color: #fff;
+      outline: none;
+      width: 24rem;
+    }
+    .nl-form.is-soon { position: relative; }
+    .nl-form.is-soon .nl-input,
+    .nl-form.is-soon .nl-submit {
+      background: rgba(255,255,255,0.06);
+      border-color: rgba(255,255,255,0.14);
+      color: rgba(255,255,255,0.25);
+      cursor: not-allowed;
+      filter: grayscale(1);
+    }
+    .nl-form.is-soon .nl-submit { border: 1px solid rgba(255,255,255,0.14); border-left: none; }
+    .nl-form.is-soon .nl-input::placeholder { color: transparent; }
+    .nl-soon-field { position: relative; display: flex; flex: 1; }
+    .nl-soon-field .nl-input { flex: 1; }
+    .nl-soon-label {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'AnaTui Macrons', 'Jost', sans-serif;
+      font-size: 1.05rem;
+      font-weight: 500;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      color: rgba(255,255,255,0.78);
+      pointer-events: none;
+    }
+    .nl-input::placeholder { color: rgba(255,255,255,0.38); }
+    .nl-input:focus { border-color: #B08D57; }
+    .nl-submit {
+      font-family: 'AnaTui Macrons', 'Jost', sans-serif;
+      font-size: 1.05rem;
+      font-weight: 500;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      background: #B08D57;
+      color: #fff;
+      border: none;
+      padding: 1.05rem 2rem;
+      cursor: pointer;
+      transition: background 0.2s ease;
+    }
+    .nl-submit:hover { background: #C9A97A; }
+    .nl-submit:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+    /* ── EXPERIENCE ──────────────────────────────────── */
+    .experience {
+      background: #252520;
+      padding: 8rem 8rem 0;
+    }
+    .exp-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      margin-bottom: 3rem;
+    }
+    .exp-copy { max-width: 55%; }
+    .exp-copy .display-heading {
+      font-size: clamp(3.2rem, 5.2vw, 5.8rem);
+      color: #fff;
+      margin: 0 0 0;
+    }
+    .exp-body {
+      font-size: 1.4rem;
+      line-height: 1.72;
+      color: rgba(255,255,255,0.55);
+      max-width: 64ch;
+      margin: 2.8rem 0 0;
+    }
+
+    /* cards */
+    .cards {
+      display: flex;
+      margin-top: 5rem;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .cards::-webkit-scrollbar { display: none; }
+    .card {
+      position: relative;
+      flex: 0 0 29rem;
+      height: 37rem;
+      overflow: hidden;
+      cursor: pointer;
+    }
+    .card-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.5s ease;
+    }
+    .card:hover .card-img { transform: scale(1.05); }
+    .card-overlay {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(to top, rgba(20,16,10,0.88) 0%, rgba(20,16,10,0) 55%);
+    }
+    .card-label {
+      position: absolute;
+      bottom: 2.6rem;
+      left: 2.6rem;
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: 2.3rem;
+      font-weight: 400;
+      color: #fff;
+      letter-spacing: -0.01em;
+      line-height: 1.15;
+    }
+
+    .cards { scroll-snap-type: x mandatory; scroll-behavior: smooth; }
+    .cards:focus-visible { outline: 2px solid #B08D57; outline-offset: 4px; }
+    .card { scroll-snap-align: start; display: block; text-decoration: none; }
+    .card + .card { margin-left: 0; }
+    .card-label { right: 2.6rem; transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1); }
+    .card:hover .card-label { transform: translateY(-0.4rem); }
+    .card:active .card-img { transform: scale(1.02); }
+    .card:focus-visible { outline: 2px solid #B08D57; outline-offset: -4px; }
+    .card:focus-visible .card-img { transform: scale(1.05); }
+    .exp-intro-row { display: flex; justify-content: space-between; align-items: flex-end; gap: 4rem; }
+    .exp-rail-nav { display: flex; gap: 1rem; flex-shrink: 0; }
+    .exp-rail-btn {
+      width: 4.4rem; height: 4.4rem;
+      display: flex; align-items: center; justify-content: center;
+      background: none;
+      border: 1px solid rgba(244,240,231,0.35);
+      color: #F4F0E7;
+      cursor: pointer;
+      transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
+    }
+    .exp-rail-btn:hover:not(:disabled) { background: #F4F0E7; border-color: #F4F0E7; color: #1F1810; }
+    .exp-rail-btn:active:not(:disabled) { transform: scale(0.96); }
+    .exp-rail-btn:focus-visible { outline: 2px solid #B08D57; outline-offset: 2px; }
+    .exp-rail-btn:disabled { opacity: 0.3; cursor: default; }
+    @media (max-width: 960px) {
+      .exp-intro-row { flex-direction: column; align-items: flex-start; gap: 2.4rem; }
+      .card { flex-basis: 78%; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .cards { scroll-behavior: auto; }
+      .card-label, .exp-rail-btn { transition: none; }
+    }
+
+    /* ── SETTING ─────────────────────────────────────── */
+    .setting {
+      background: #F5F0E8;
+      padding: 8.5rem 8rem;
+    }
+    .setting-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      margin-bottom: 6.5rem;
+    }
+    .setting-header .display-heading {
+      font-size: clamp(3rem, 4.6vw, 5.2rem);
+      color: #1F1810;
+      max-width: 14ch;
+      margin: 0;
+    }
+    .setting-btns { display: flex; gap: 1.2rem; flex-shrink: 0; }
+    .setting-cols {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5.5rem;
+    }
+    .setting-col svg {
+      display: block;
+      width: 3.6rem;
+      height: 3.6rem;
+      margin-bottom: 2rem;
+      opacity: 0.55;
+    }
+    .setting-col h4 {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: 1.9rem;
+      font-weight: 400;
+      color: #1F1810;
+      margin: 0 0 1.2rem;
+      letter-spacing: -0.01em;
+    }
+    .setting-col p {
+      font-size: 1.4rem;
+      line-height: 1.72;
+      color: #666;
+      margin: 0;
+    }
+
+    /* ── STAY ────────────────────────────────────────── */
+    .stay {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+    }
+    .stay-photo {
+      width: 100%;
+      height: 62rem;
+      object-fit: cover;
+      display: block;
+    }
+    .stay-copy {
+      background: #252520;
+      padding: 8.5rem 6.5rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: flex-start;
+    }
+    .stay-copy .display-heading {
+      font-size: clamp(3rem, 4.2vw, 5.2rem);
+      color: #fff;
+      margin: 0 0 2.8rem;
+    }
+    .stay-copy p {
+      font-size: 1.4rem;
+      line-height: 1.72;
+      color: rgba(255,255,255,0.58);
+      margin: 0 0 3.8rem;
+      max-width: 42ch;
+    }
+    .stay-btns { display: flex; gap: 1.2rem; flex-wrap: wrap; }
+
+    /* ── TESTIMONIAL ─────────────────────────────────── */
+    .testimonial {
+      background: #fff;
+      padding: 9rem 8rem;
+      text-align: center;
+    }
+    .testimonial blockquote {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: clamp(2rem, 3vw, 3rem);
+      font-weight: 300;
+      font-style: italic;
+      color: #1F1810;
+      max-width: 68ch;
+      margin: 0 auto 3rem;
+      line-height: 1.5;
+    }
+    .testimonial cite {
+      font-family: 'AnaTui Macrons', 'Jost', sans-serif;
+      font-size: 1.05rem;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: #B08D57;
+      font-style: normal;
+    }
+    .t-dots {
+      display: flex;
+      justify-content: center;
+      gap: 0.7rem;
+      margin-top: 2.5rem;
+    }
+    .t-dot {
+      width: 2.6rem;
+      height: 2px;
+      background: #D8D2C8;
+    }
+    .t-dot.active { background: #B08D57; }
+
+    /* ── FOOTER NEWSLETTER ───────────────────────────── */
+    .footer-nl {
+      background: #F5F0E8;
+      padding: 6.5rem 8rem;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5rem;
+    }
+    .footer-nl h3 {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: 2.6rem;
+      font-weight: 400;
+      color: #1F1810;
+      margin: 0 0 0.8rem;
+    }
+    .footer-nl p {
+      font-size: 1.3rem;
+      color: #666;
+      margin: 0 0 2.2rem;
+    }
+    .footer-nl .nl-form { max-width: 42rem; }
+    .footer-nl .nl-input { flex: 1; width: auto; }
+    .footer-nl .nl-form.is-soon .nl-input,
+    .footer-nl .nl-form.is-soon .nl-submit {
+      background: rgba(31,24,16,0.04);
+      border-color: rgba(31,24,16,0.16);
+      color: rgba(31,24,16,0.3);
+    }
+    .footer-nl .nl-soon-label { color: rgba(31,24,16,0.62); }
+
+    /* ── FOOTER ──────────────────────────────────────── */
+    footer {
+      background: #18180E;
+      padding: 5.5rem 8rem 3rem;
+    }
+    .footer-logo {
+      height: 7.5rem;
+      display: block;
+      margin: 0 auto 3.5rem;
+    }
+    .footer-nav {
+      display: flex;
+      justify-content: center;
+      gap: 3.5rem;
+      flex-wrap: wrap;
+      margin-bottom: 2.8rem;
+    }
+    .footer-nav a {
+      font-family: 'AnaTui Macrons', 'Jost', sans-serif;
+      font-size: 1.05rem;
+      font-weight: 400;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: rgba(255,255,255,0.44);
+      text-decoration: none;
+      transition: color 0.2s ease;
+    }
+    .footer-nav a:hover { color: #B08D57; }
+    .footer-nav a:focus-visible { outline: 2px solid #B08D57; outline-offset: 2px; }
+    .footer-social {
+      display: flex;
+      justify-content: center;
+      gap: 1.6rem;
+      margin-bottom: 3.2rem;
+    }
+    .footer-social a {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 3.8rem;
+      height: 3.8rem;
+      border: 1px solid rgba(255,255,255,0.18);
+      color: rgba(255,255,255,0.44);
+      text-decoration: none;
+      transition: border-color 0.2s ease, color 0.2s ease;
+    }
+    .footer-social a:hover { border-color: #B08D57; color: #B08D57; }
+    .footer-social a:focus-visible { outline: 2px solid #B08D57; outline-offset: 2px; }
+    .footer-legal {
+      display: flex;
+      justify-content: center;
+      gap: 3rem;
+      flex-wrap: wrap;
+    }
+    .footer-legal a {
+      font-size: 1.05rem;
+      color: rgba(255,255,255,0.28);
+      text-decoration: none;
+      transition: color 0.2s ease;
+    }
+    .footer-legal a:hover { color: rgba(255,255,255,0.55); }
+    .footer-accreditations {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 2.4rem;
+      margin-bottom: 2.8rem;
+    }
+    .footer-accreditations img {
+      height: 4.8rem;
+      width: auto;
+      object-fit: contain;
+    }
+    .accred-link { display: block; transition: transform 0.25s ease; }
+    .accred-link img { display: block; }
+    .accred-link:hover { transform: translateY(-2px); }
+    .accred-link:hover img { opacity: 1; }
+    .accred-link:focus-visible { outline: 2px solid #B08D57; outline-offset: 4px; }
+    .accred-screen { mix-blend-mode: screen; opacity: 0.75; }
+    .accred-invert { filter: invert(1) brightness(1.1); opacity: 0.75; }
+
+    /* ── RESPONSIVE ──────────────────────────────────── */
+    @media (max-width: 1100px) {
+      .nav-links { gap: 2.6rem; }
+    }
+    @media (max-width: 960px) {
+      .nav { padding: 1.6rem 2.4rem; }
+      .hero-img { object-position: 30% center; }
+      .hero-overlay {
+        background:
+          radial-gradient(ellipse 70% 26% at 50% 50%, rgba(31,24,16,0.38), rgba(31,24,16,0) 100%),
+          linear-gradient(to bottom, rgba(31,24,16,0.30) 0%, rgba(31,24,16,0.06) 40%, rgba(31,24,16,0.10) 60%, rgba(31,24,16,0.40) 100%);
+      }
+      .nav.scrolled { padding-top: 1.2rem; padding-bottom: 1.2rem; }
+      .nav-toggle { display: block; }
+      .nav-actions .btn-teal-sm { padding: 0.8rem 1.6rem; }
+      .nav-links {
+        position: fixed;
+        inset: 0;
+        left: 0;
+        transform: none;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 3.2rem;
+        background: #1F1810;
+        opacity: 0;
+        visibility: hidden;
+        transition: opacity 0.3s ease, visibility 0.3s;
+        z-index: 101;
+      }
+      .nav.open .nav-links { opacity: 1; visibility: visible; }
+      .nav-links a { font-size: 1.5rem; }
+      .nav-logo, .nav-actions { position: relative; z-index: 102; }
+      .nav-logo { height: 3.6rem; }
+      .about { grid-template-columns: 1fr; }
+      .about-photo { height: 36rem; }
+      .about-copy { padding: 5rem 3.5rem; }
+      .nl-bar { flex-direction: column; padding: 3.5rem 3rem; text-align: center; }
+      .nl-form { width: 100%; max-width: 38rem; }
+      .nl-input { flex: 1; width: auto; }
+      .experience { padding: 5.5rem 3rem 0; }
+      .exp-header { flex-direction: column; align-items: flex-start; gap: 2.4rem; }
+      .exp-copy { max-width: 100%; }
+      .setting { padding: 5.5rem 3rem; }
+      .setting-header { flex-direction: column; align-items: flex-start; gap: 2.4rem; }
+      .setting-cols { grid-template-columns: 1fr; gap: 3.5rem; }
+      .stay { grid-template-columns: 1fr; }
+      .stay-photo { height: 36rem; }
+      .stay-copy { padding: 5.5rem 3.5rem; }
+      .testimonial { padding: 6rem 3rem; }
+      .footer-nl { grid-template-columns: 1fr; padding: 5rem 3rem; }
+      footer { padding: 4.5rem 3rem 2.5rem; }
+      .footer-nav { gap: 2rem; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .card-img { transition: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- NAV -->
+  <nav class="nav" id="site-nav" aria-label="Main navigation">
+    <a href="index.html" aria-label="AnaTui home">
+      <img src="brand_assets/AnaTui_Logo_White_Cropped.png" alt="AnaTui" class="nav-logo">
+    </a>
+    <ul class="nav-links" id="nav-links">
+      <li><a href="residence.html">Residence</a></li>
+      <li><a href="experiences.html">Experiences</a></li>
+      <li><a href="location.html">Location</a></li>
+      <li><a href="about.html">About Us</a></li>
+      <li><a href="privacy.html">Privacy</a></li>
+    </ul>
+    <div class="nav-actions">
+      <a href="inquire.html" class="btn-teal-sm">Inquire</a>
+      <button class="nav-toggle" id="nav-toggle" aria-label="Open menu" aria-expanded="false" aria-controls="nav-links">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- HERO -->
+  <section class="hero">
+    <img src="website%20images/hero-sunrise-2560.jpg"
+         srcset="website%20images/hero-sunrise-1800.jpg 1800w, website%20images/hero-sunrise-2560.jpg 2560w, website%20images/hero-sunrise-3600.jpg 3600w"
+         sizes="max(100vw, 200vh)"
+         width="2560" height="1180" fetchpriority="high"
+         alt="Sunrise over Lake Taupō from the infinity pool at AnaTui" class="hero-img">
+    <div class="hero-overlay"></div>
+    <div class="hero-content">
+      <img src="brand_assets/AnaTui_Logo_White_Cropped.png" alt="" class="hero-logo" aria-hidden="true">
+      <div class="hero-divider" aria-hidden="true"><span></span></div>
+      <h1 class="hero-title">A Sanctuary That Sings</h1>
+      <p class="hero-sub">Acacia Bay &nbsp;|&nbsp; Lake Taupō &nbsp;|&nbsp; New Zealand</p>
+      <div class="hero-rule"></div>
+    </div>
+  </section>
+
+  <!-- ABOUT -->
+  <section class="about">
+    <img src="website%20images/Residence%20Image.jpeg" alt="AnaTui residence" class="about-photo">
+    <div class="about-copy">
+      <p class="eyebrow">The Residence</p>
+      <h2 class="display-heading">Space to gather. Quiet places to retreat.</h2>
+      <p>Set high above Lake Taupō, AnaTui is an exclusive-use private residence created for up to eight guests. Four ensuite bedrooms, generous living spaces and uninterrupted lake and mountain views bring family and friends together, while warm timber, deep shadow and private corners make it just as easy to withdraw.</p>
+      <a href="residence.html" class="btn-outline">Discover AnaTui</a>
+    </div>
+  </section>
+
+  <!-- NEWSLETTER BAR -->
+  <div class="nl-bar">
+    <div class="nl-bar-text">
+      <h3>Stories from above the lake</h3>
+      <p>Be the first to hear news from AnaTui and discover more of Taupō.</p>
+    </div>
+    <form class="nl-form is-soon" onsubmit="return false;" aria-disabled="true">
+      <span class="nl-soon-field">
+        <input type="email" class="nl-input" placeholder="Email address" disabled aria-label="Email address (sign-up coming soon)">
+        <span class="nl-soon-label">Coming soon</span>
+      </span>
+      <button type="submit" class="nl-submit" disabled>Sign Up</button>
+    </form>
+  </div>
+
+  <!-- EXPERIENCE -->
+  <section class="experience">
+    <div class="exp-header">
+      <div class="exp-copy">
+        <p class="eyebrow" style="color:#B08D57;">The Experience</p>
+        <h2 class="display-heading" style="color:#fff;">Extraordinary days, shaped entirely around you.</h2>
+      </div>
+      <a href="experiences.html" class="btn-outline-light">Explore Experiences</a>
+    </div>
+    <div class="exp-intro-row">
+      <p class="exp-body">Begin with a swim above the lake, move from sauna heat to the cold plunge, or let the afternoon run long over a game. Beyond AnaTui, days can unfold on the water, along a river, across a golf course or deep within the volcanic landscapes of the Central North Island. With private chef service and each stay tailored around you, there is nothing to manage and nowhere you need to be.</p>
+      <div class="exp-rail-nav">
+        <button class="exp-rail-btn" id="exp-prev" aria-label="Previous experiences" aria-controls="exp-cards"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+        <button class="exp-rail-btn" id="exp-next" aria-label="Next experiences" aria-controls="exp-cards"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></button>
+      </div>
+    </div>
+
+    <div class="cards" id="exp-cards" tabindex="0" aria-label="Our experiences">
+      <a class="card" href="experience-taupo-fly-fishing.html">
+        <img src="website%20images/experiences/taupo-fly-fishing-1a-1200.jpg" alt="Two anglers kneeling in a bush-lined river, holding up a large rainbow trout" class="card-img" style="object-position:58% 50%" loading="lazy">
+        <div class="card-overlay"></div>
+        <span class="card-label">Taupō Fly Fishing</span>
+      </a>
+      <a class="card" href="experience-sky-to-shore.html">
+        <img src="website%20images/experiences/sky-to-shore-1-1200.jpg" alt="A luxury launch moored beneath the Ngātoroirangi Mine Bay Māori rock carvings" class="card-img" style="object-position:30% 50%" loading="lazy">
+        <div class="card-overlay"></div>
+        <span class="card-label">Sky to Shore</span>
+      </a>
+      <a class="card" href="experience-peaks-lake-sky.html">
+        <img src="website%20images/experiences/peaks-lake-sky-1-1200.jpg" alt="A helicopter lifting off over golden tussock at sunrise" class="card-img" style="object-position:42% 50%" loading="lazy">
+        <div class="card-overlay"></div>
+        <span class="card-label">Peaks, Lake &amp; Sky</span>
+      </a>
+      <a class="card" href="experience-taste-of-the-backcountry.html">
+        <img src="website%20images/experiences/taste-of-the-backcountry-3-1200.jpg" alt="A canvas lodge in the beech forest with a fire pit and lounge chairs" class="card-img" style="object-position:38% 50%" loading="lazy">
+        <div class="card-overlay"></div>
+        <span class="card-label">A Taste of the Backcountry</span>
+      </a>
+      <a class="card" href="experience-heli-kai.html">
+        <img src="website%20images/experiences/heli-kai-1-1200.jpg" alt="Kai being lifted from a steaming hāngī pit" class="card-img" style="object-position:55% 50%" loading="lazy">
+        <div class="card-overlay"></div>
+        <span class="card-label">Heli Kai</span>
+      </a>
+      <a class="card" href="experience-anatui-by-night.html">
+        <img src="website%20images/experiences/anatui-by-night-1-1200.jpg" alt="The Milky Way over the dark treeline, with a red campfire glow below" class="card-img" style="object-position:45% 50%" loading="lazy">
+        <div class="card-overlay"></div>
+        <span class="card-label">AnaTui By Night</span>
+      </a>
+      <a class="card" href="experience-our-region-your-way.html">
+        <img src="website%20images/experiences/our-region-your-way-3-1200.jpg" alt="Guests in a boat beneath glowing glowworms in a cave" class="card-img" style="object-position:50% 50%" loading="lazy">
+        <div class="card-overlay"></div>
+        <span class="card-label">Our Region… Your Way</span>
+      </a>
+    </div>
+  </section>
+
+  <!-- SETTING -->
+  <section class="setting">
+    <div class="setting-header">
+      <div>
+        <p class="eyebrow">The Place</p>
+        <h2 class="display-heading">Designed around land, lake and light.</h2>
+      </div>
+      <div class="setting-btns">
+        <a href="about.html" class="btn-outline">Our Story</a>
+        <a href="location.html" class="btn-outline">Explore Taupō</a>
+      </div>
+    </div>
+    <div class="setting-cols">
+      <div class="setting-col">
+        <svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="20" cy="20" r="17" stroke="#B08D57" stroke-width="1.4"/>
+          <path d="M20 8 C13 14, 13 26, 20 32 C27 26, 27 14, 20 8Z" stroke="#B08D57" stroke-width="1.4" fill="none"/>
+          <line x1="3" y1="20" x2="37" y2="20" stroke="#B08D57" stroke-width="1.4"/>
+        </svg>
+        <h4>The setting</h4>
+        <p>High above Acacia Bay, AnaTui looks across the full breadth of Lake Taupō to Mount Tauhara. The town centre is only ten minutes away, yet the feeling is one of complete seclusion.</p>
+      </div>
+      <div class="setting-col">
+        <svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M4 30 Q12 16, 22 12 Q32 8, 37 7" stroke="#B08D57" stroke-width="1.4" fill="none"/>
+          <path d="M4 35 Q14 23, 26 21 Q33 19, 37 18" stroke="#B08D57" stroke-width="1.2" fill="none"/>
+          <circle cx="20" cy="11" r="3.5" stroke="#B08D57" stroke-width="1.4"/>
+        </svg>
+        <h4>The architecture</h4>
+        <p>Timber, glass and stone create a quiet rhythm of shelter and revelation. Living spaces open towards the horizon, while warm interiors, considered details and an internal lift make the residence effortless to inhabit.</p>
+      </div>
+      <div class="setting-col">
+        <svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M8 33 L20 7 L32 33Z" stroke="#B08D57" stroke-width="1.4" fill="none"/>
+          <line x1="13" y1="23" x2="27" y2="23" stroke="#B08D57" stroke-width="1.4"/>
+          <circle cx="20" cy="33" r="2" stroke="#B08D57" stroke-width="1.4"/>
+        </svg>
+        <h4>The experience at home</h4>
+        <p>A 20-metre heated pool, spa, sauna, ice bath and wellness studio sit alongside a private theatre, games room, wine room and expansive indoor and outdoor entertaining spaces.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- STAY WITH US -->
+  <section class="stay" id="stay">
+    <img src="website%20images/Stay%20At%20AnaTui%20image.jpg" alt="Stay at AnaTui" class="stay-photo">
+    <div class="stay-copy">
+      <p class="eyebrow" style="color:#B08D57;">Stay at AnaTui</p>
+      <h2 class="display-heading" style="color:#fff;">Your private world above Lake Taupō.</h2>
+      <p>AnaTui is reserved in its entirety for up to eight guests. Arrive by road or private helicopter, settle into four ensuite bedrooms and let every day take its own shape. From private dining at home to days exploring the lake and the wider Central North Island, each stay is hosted and tailored to you.</p>
+      <div class="stay-btns">
+        <a href="residence.html" class="btn-outline-light">View the Residence</a>
+        <a href="inquire.html" class="btn-teal" id="inquire">Inquire</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOOTER NEWSLETTER -->
+  <div class="footer-nl">
+    <div>
+      <h3>Stories from AnaTui</h3>
+      <p>Occasional notes from the residence, the lake and the people who bring each stay to life.</p>
+      <form class="nl-form is-soon" onsubmit="return false;" aria-disabled="true">
+        <span class="nl-soon-field">
+          <input type="email" class="nl-input" placeholder="Email address" disabled aria-label="Email address (sign-up coming soon)">
+          <span class="nl-soon-label">Coming soon</span>
+        </span>
+        <button type="submit" class="nl-submit" disabled>Sign Up</button>
+      </form>
+    </div>
+    <div style="display:flex; flex-direction:column; justify-content:center;">
+      <h3>Plan your stay</h3>
+      <p>We are now taking inquiries for exclusive-use stays from 1 December 2026.</p>
+      <a href="inquire.html" class="btn-teal" style="align-self:flex-start;">Inquire</a>
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <footer>
+    <img src="brand_assets/AnaTui_Logo_White_Transparent.png" alt="AnaTui Villas" class="footer-logo">
+    <nav class="footer-nav" aria-label="Footer navigation">
+      <a href="residence.html">Residence</a>
+      <a href="experiences.html">Experiences</a>
+      <a href="location.html">Location</a>
+      <a href="about.html">About Us</a>
+      <a href="privacy.html">Privacy</a>
+    </nav>
+    <div class="footer-social">
+      <a href="https://www.facebook.com/profile.php?id=61593792398603" target="_blank" rel="noopener noreferrer" aria-label="AnaTui on Facebook">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>
+      </a>
+      <a href="https://www.instagram.com/anatuinz/" target="_blank" rel="noopener noreferrer" aria-label="AnaTui on Instagram">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
+      </a>
+    </div>
+    <div class="footer-accreditations">
+      <a href="https://sustainabletourism.nz" target="_blank" rel="noopener noreferrer" class="accred-link"><img src="website%20images/Sustainable%20Tourism%20logo.jpg" alt="Sustainable Tourism" class="accred-screen"></a>
+      <a href="https://www.tiakinewzealand.com" target="_blank" rel="noopener noreferrer" class="accred-link"><img src="website%20images/Tiaki%20Promise%20logo%20(black).png" alt="Tiaki Promise" class="accred-invert"></a>
+    </div>
+    <div class="footer-legal">
+      <a href="#">Booking Terms &amp; Conditions</a>
+      <a href="#">Contact</a>
+      <a href="privacy.html">Privacy Policy</a>
+    </div>
+  </footer>
+
+
+  <script>
+    const nav = document.getElementById('site-nav');
+    const toggle = document.getElementById('nav-toggle');
+    const onScroll = () => nav.classList.toggle('scrolled', window.scrollY > 40);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+    const setOpen = (open) => {
+      nav.classList.toggle('open', open);
+      toggle.setAttribute('aria-expanded', open);
+      toggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+      document.body.style.overflow = open ? 'hidden' : '';
+    };
+    toggle.addEventListener('click', () => setOpen(!nav.classList.contains('open')));
+    document.querySelectorAll('#nav-links a').forEach(a => a.addEventListener('click', () => setOpen(false)));
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') setOpen(false); });
+  </script>
+  <script>
+    (() => {
+      const track = document.getElementById('exp-cards');
+      const prev = document.getElementById('exp-prev');
+      const next = document.getElementById('exp-next');
+      const step = () => track.querySelector('.card').getBoundingClientRect().width;
+      const update = () => {
+        prev.disabled = track.scrollLeft <= 2;
+        next.disabled = track.scrollLeft + track.clientWidth >= track.scrollWidth - 2;
+      };
+      prev.addEventListener('click', () => track.scrollBy({ left: -step() }));
+      next.addEventListener('click', () => track.scrollBy({ left: step() }));
+      track.addEventListener('scroll', update, { passive: true });
+      window.addEventListener('resize', update);
+      update();
+    })();
+  </script>
+</body>
+</html>

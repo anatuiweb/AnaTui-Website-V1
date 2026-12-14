@@ -1,0 +1,17 @@
+# macOS
+.DS_Store
+
+# Local tooling / working files
+.claude/
+CLAUDE.md
+node_modules/
+temporary screenshots/
+
+# Reference screenshots of other sites (not part of the website)
+screencapture-*.png
+xc-*.png
+
+# Source material not used by the pages
+ANATUI STILLS/
+PDFs/
+brand_assets/AnaTui_Brand_Guidelines_1.pdf

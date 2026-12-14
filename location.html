@@ -1,0 +1,1086 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Location — AnaTui</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Jost:wght@200;300;400;500&display=swap" rel="stylesheet">
+
+  <style>
+    /* Jost draws macron vowels incorrectly; these characters use a matching League Spartan subset */
+    @font-face {
+      font-family: 'AnaTui Macrons';
+      font-style: normal;
+      font-weight: 100 900;
+      font-display: swap;
+      src: url('brand_assets/fonts/league-spartan-macrons.woff2') format('woff2');
+      unicode-range: U+0100-0101, U+0112-0113, U+012A-012B, U+014C-014D, U+016A-016B;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html { font-size: 62.5%; min-height: 100%; }
+    body {
+      font-family: 'AnaTui Macrons', 'Jost', system-ui, sans-serif;
+      font-size: 1.6rem;
+      line-height: 1.6;
+      background: #F5F0E8;
+      color: #444446;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+      margin: 0;
+    }
+    ::selection { color: #fff; background: #1F1810; }
+
+    /* ── NAV ─────────────────────────────────────────── */
+    .nav {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 2.2rem 4.5rem;
+      background: #1F1810;
+      border-bottom: 1px solid rgba(255,255,255,0.07);
+    }
+    .nav-logo { height: 4.4rem; display: block; }
+    .nav-links {
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 4rem;
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+    .nav-links a {
+      font-family: 'AnaTui Macrons', 'Jost', sans-serif;
+      font-size: 1.1rem;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: rgba(255,255,255,0.88);
+      text-decoration: none;
+      padding: 0.6rem 0;
+      position: relative;
+      transition: color 0.2s ease;
+    }
+    .nav-links a::after {
+      content: '';
+      position: absolute;
+      left: 0; right: 0; bottom: 0;
+      height: 1px;
+      background: #B08D57;
+      transform: scaleX(0);
+      transform-origin: left;
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .nav-links a:hover { color: #fff; }
+    .nav-links a:hover::after { transform: scaleX(1); }
+    .nav-links a:active { color: #B08D57; }
+    .nav-links a:focus-visible { outline: 2px solid #B08D57; outline-offset: 4px; }
+    .nav-actions { display: flex; align-items: center; gap: 1.6rem; }
+    .nav-toggle {
+      display: none;
+      width: 4.2rem;
+      height: 4.2rem;
+      background: none;
+      border: 1px solid rgba(255,255,255,0.35);
+      cursor: pointer;
+      position: relative;
+      z-index: 102;
+    }
+    .nav-toggle span {
+      position: absolute;
+      left: 1.1rem; right: 1.1rem;
+      height: 1.5px;
+      background: #fff;
+      transition: transform 0.3s ease, opacity 0.2s ease;
+    }
+    .nav-toggle span:nth-child(1) { top: 1.45rem; }
+    .nav-toggle span:nth-child(2) { top: 2.05rem; }
+    .nav-toggle span:nth-child(3) { top: 2.65rem; }
+    .nav.open .nav-toggle span:nth-child(1) { transform: translateY(0.6rem) rotate(45deg); }
+    .nav.open .nav-toggle span:nth-child(2) { opacity: 0; }
+    .nav.open .nav-toggle span:nth-child(3) { transform: translateY(-0.6rem) rotate(-45deg); }
+    .nav-toggle:focus-visible { outline: 2px solid #B08D57; outline-offset: 2px; }
+    .nav-links a[aria-current="page"] { color: #fff; }
+    .nav-links a[aria-current="page"]::after { transform: scaleX(1); }
+    .btn-teal-sm {
+      font-family: 'AnaTui Macrons', 'Jost', sans-serif;
+      font-size: 1.05rem;
+      font-weight: 500;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: #fff;
+      background: #2E5C50;
+      border: none;
+      padding: 0.9rem 2.2rem;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-block;
+      transition: background 0.2s ease;
+    }
+    .btn-teal-sm:hover { background: #3D7A6B; }
+    .btn-teal-sm:focus-visible { outline: 2px solid #B08D57; outline-offset: 2px; }
+
+    /* ── SHARED TOKENS ───────────────────────────────── */
+    .eyebrow {
+      font-family: 'AnaTui Macrons', 'Jost', sans-serif;
+      font-size: 1rem;
+      font-weight: 500;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: #B08D57;
+      margin: 0 0 1.2rem;
+    }
+    .display-heading {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-weight: 300;
+      line-height: 1.08;
+      letter-spacing: -0.022em;
+    }
+    .btn-outline {
+      display: inline-block;
+      font-family: 'AnaTui Macrons', 'Jost', sans-serif;
+      font-size: 1.05rem;
+      font-weight: 500;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: #1F1810;
+      border: 1.5px solid #1F1810;
+      padding: 1rem 2.8rem;
+      text-decoration: none;
+      cursor: pointer;
+      background: transparent;
+      transition: background 0.22s ease, color 0.22s ease;
+    }
+    .btn-outline:hover { background: #1F1810; color: #F5F0E8; }
+    .btn-teal {
+      display: inline-block;
+      font-family: 'AnaTui Macrons', 'Jost', sans-serif;
+      font-size: 1.05rem;
+      font-weight: 500;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: #fff;
+      background: #2E5C50;
+      border: none;
+      padding: 1rem 2.4rem;
+      text-decoration: none;
+      cursor: pointer;
+      transition: background 0.22s ease;
+    }
+    .btn-teal:hover { background: #3D7A6B; }
+
+    /* ── ACCORDION ───────────────────────────────────── */
+    .accordion-section {
+      border-top: 1px solid #D8D2C8;
+      padding: 0 0 7rem;
+    }
+    .accordion-item {
+      border-bottom: 1px solid #D8D2C8;
+    }
+    .accordion-trigger {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      width: 100%;
+      background: none;
+      border: none;
+      padding: 2.4rem 0;
+      cursor: pointer;
+      text-align: left;
+    }
+    .accordion-trigger h3 {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: 2.4rem;
+      font-weight: 400;
+      color: #1F1810;
+      margin: 0;
+      letter-spacing: -0.01em;
+    }
+    .accordion-trigger:hover h3 { color: #B08D57; }
+    .accordion-icon {
+      flex-shrink: 0;
+      width: 2.2rem;
+      height: 2.2rem;
+      position: relative;
+      margin-left: 2rem;
+    }
+    .accordion-icon::before,
+    .accordion-icon::after {
+      content: '';
+      position: absolute;
+      background: #B08D57;
+      transition: transform 0.3s ease, opacity 0.3s ease;
+    }
+    .accordion-icon::before { width: 100%; height: 1.5px; top: 50%; left: 0; transform: translateY(-50%); }
+    .accordion-icon::after  { width: 1.5px; height: 100%; left: 50%; top: 0; transform: translateX(-50%); }
+    .accordion-item.open .accordion-icon::after { transform: translateX(-50%) rotate(90deg); opacity: 0; }
+    .accordion-body {
+      display: none;
+      padding: 0 0 2.8rem;
+      max-width: 72ch;
+    }
+    .accordion-body p {
+      font-size: 1.45rem;
+      line-height: 1.78;
+      color: #555;
+      margin: 0 0 1.6rem;
+    }
+    .accordion-body p:last-child { margin-bottom: 0; }
+    .accordion-body ul {
+      margin: 0;
+      padding: 0 0 0 2rem;
+    }
+    .accordion-body ul li {
+      font-size: 1.45rem;
+      line-height: 1.72;
+      color: #555;
+      margin-bottom: 0.5rem;
+    }
+    .accordion-item.open .accordion-body { display: block; }
+
+    /* ── LOCATION: HERO ──────────────────────────────── */
+    .loc-hero {
+      position: relative;
+      margin-top: 8.8rem;
+      height: 76vh;
+      min-height: 52rem;
+      overflow: hidden;
+      background: #1F1810;
+    }
+    .loc-hero img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .loc-hero::after {
+      content: '';
+      position: absolute;
+      inset: auto 0 0 0;
+      height: 30%;
+      background: linear-gradient(to top, rgba(20,16,11,0.45), rgba(20,16,11,0));
+      pointer-events: none;
+    }
+    .scroll-cue {
+      position: absolute;
+      left: 50%;
+      bottom: 3.2rem;
+      transform: translateX(-50%);
+      z-index: 2;
+      color: #fff;
+      display: flex;
+      padding: 0.8rem;
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+    }
+    .scroll-cue:hover { transform: translate(-50%, 4px); }
+    .scroll-cue:active { opacity: 0.7; }
+    .scroll-cue:focus-visible { outline: 2px solid #B08D57; outline-offset: 2px; }
+
+    /* ── LOCATION: TITLE ─────────────────────────────── */
+    .loc-title {
+      text-align: center;
+      padding: 9rem 3rem 4rem;
+      max-width: 86rem;
+      margin: 0 auto;
+    }
+    .loc-title h1 {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-weight: 300;
+      font-size: clamp(5.2rem, 9vw, 10rem);
+      line-height: 1;
+      letter-spacing: -0.03em;
+      color: #1F1810;
+      margin: 0 0 3.2rem;
+    }
+    .loc-title p {
+      font-size: 1.65rem;
+      line-height: 1.8;
+      color: #444446;
+      margin: 0 0 2.4rem;
+    }
+
+    /* ── TEXT LINK ───────────────────────────────────── */
+    .text-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 1rem;
+      font-family: 'AnaTui Macrons', 'Jost', sans-serif;
+      font-size: 1.15rem;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: #8C6D3F;
+      text-decoration: none;
+      padding: 0.4rem 0;
+      border-bottom: 1px solid transparent;
+      transition: color 0.2s ease, border-color 0.2s ease;
+    }
+    .text-link svg { transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1); }
+    .text-link:hover { color: #1F1810; border-color: #B08D57; }
+    .text-link:hover svg { transform: translateX(4px); }
+    .text-link:active { color: #B08D57; }
+    .text-link:focus-visible { outline: 2px solid #B08D57; outline-offset: 4px; }
+
+    /* ── LOCATION: STORY BLOCKS ──────────────────────── */
+    .loc-wrap { max-width: 128rem; margin: 0 auto; padding: 0 4rem; }
+    .story { display: grid; column-gap: 4rem; margin: 11rem auto; }
+    .story-copy h2 {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-weight: 300;
+      font-size: clamp(3.8rem, 5vw, 5.8rem);
+      line-height: 1.05;
+      letter-spacing: -0.025em;
+      color: #1F1810;
+      margin: 0 0 2.8rem;
+    }
+    .story-copy p {
+      font-size: 1.6rem;
+      line-height: 1.8;
+      color: #444446;
+      margin: 0 0 2rem;
+      max-width: 46ch;
+    }
+    .story-copy p em { font-style: italic; }
+    .story-copy a:not(.text-link) { color: #8C6D3F; text-decoration: underline; text-underline-offset: 3px; }
+    .story-copy a:not(.text-link):hover { color: #1F1810; }
+    .story figure { margin: 0; overflow: hidden; background: #E6DFD2; }
+    .story img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .story .img-b { position: relative; z-index: 1; box-shadow: 0 1px 2px rgba(31,24,16,0.06), 0 18px 40px -18px rgba(31,24,16,0.28); }
+
+    /* image left, copy right, second image overlapping bottom right */
+    .story--a { grid-template-columns: 52% 1fr; }
+    .story--a .img-a { grid-column: 1; grid-row: 1 / span 2; aspect-ratio: 1 / 1; align-self: start; }
+    .story--a .story-copy { grid-column: 2; grid-row: 1; padding-top: 0.4rem; }
+    .story--a .img-b { grid-column: 2; grid-row: 2; margin: 4rem 0 0 -9rem; aspect-ratio: 5 / 4; }
+
+    /* copy left, image right, second image overlapping bottom left */
+    .story--b { grid-template-columns: 1fr 52%; }
+    .story--b .story-copy { grid-column: 1; grid-row: 1; padding: 0.4rem 0 0 8rem; }
+    .story--b .img-a { grid-column: 2; grid-row: 1 / span 2; aspect-ratio: 1 / 1; align-self: start; }
+    .story--b .img-b { grid-column: 1; grid-row: 2; margin: 4rem -9rem 0 8rem; aspect-ratio: 4 / 3; }
+
+    /* image left + copy right, then copy left + image right overlapping the first */
+    .story--c { grid-template-columns: 1fr 1fr; }
+    .story--c .img-a { grid-column: 1; grid-row: 1 / span 2; aspect-ratio: 6 / 5; align-self: start; }
+    .story--c .story-copy:first-of-type { grid-column: 2; grid-row: 1; padding-top: 0.4rem; }
+    .story--c .img-b { grid-column: 2; grid-row: 2 / span 2; margin: 4rem 0 0 -10rem; aspect-ratio: 11 / 10; }
+    .story--c .story-copy--2 { grid-column: 1; grid-row: 3; padding: 6rem 10rem 0 8rem; }
+
+    /* single image beside copy */
+    .story--single { align-items: center; }
+    .story--single .img-a { grid-row: 1; aspect-ratio: 4 / 3; }
+    .story--single .story-copy { padding-top: 0; }
+
+    /* ── LOCATION: ENCOUNTERS ────────────────────────── */
+    .encounters {
+      display: grid;
+      grid-template-columns: 30rem 1fr;
+      gap: 6rem;
+      margin: 11rem auto;
+      align-items: start;
+    }
+    .encounters-intro h2 {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-weight: 300;
+      font-size: clamp(3.6rem, 4.2vw, 4.8rem);
+      line-height: 1.05;
+      letter-spacing: -0.025em;
+      color: #1F1810;
+      margin: 0 0 3rem;
+    }
+    .encounters-intro hr { border: none; border-top: 1px solid #BBAD93; margin: 0 0 3rem; }
+    .encounters-intro p { font-size: 1.55rem; line-height: 1.8; color: #444446; margin: 0 0 2.4rem; }
+    .encounters-rail { min-width: 0; }
+    .encounters-track {
+      display: grid;
+      grid-auto-flow: column;
+      grid-auto-columns: calc((100% - 4rem) / 3);
+      gap: 2rem;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      scrollbar-width: none;
+      padding-bottom: 0.4rem;
+    }
+    .encounters-track::-webkit-scrollbar { display: none; }
+    .encounter { scroll-snap-align: start; }
+    .encounter figure { margin: 0 0 2rem; aspect-ratio: 1 / 1; overflow: hidden; background: #E6DFD2; }
+    .encounter img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.8s cubic-bezier(0.22, 1, 0.36, 1); }
+    .encounter:hover img { transform: scale(1.04); }
+    .encounter h3 {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-weight: 400;
+      font-size: 2.4rem;
+      line-height: 1.15;
+      color: #1F1810;
+      margin: 0 0 1.2rem;
+    }
+    .encounter p { font-size: 1.4rem; line-height: 1.7; color: #555; margin: 0 0 2rem; }
+    .rail-controls { display: flex; gap: 1rem; margin-top: 3.2rem; }
+    .rail-btn {
+      width: 4.4rem;
+      height: 4.4rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: transparent;
+      border: 1px solid #BBAD93;
+      color: #1F1810;
+      cursor: pointer;
+      transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+    }
+    .rail-btn:hover:not(:disabled) { background: #1F1810; border-color: #1F1810; color: #F5F0E8; }
+    .rail-btn:active:not(:disabled) { transform: scale(0.96); }
+    .rail-btn:focus-visible { outline: 2px solid #B08D57; outline-offset: 2px; }
+    .rail-btn:disabled { opacity: 0.35; cursor: default; }
+
+    /* ── LOCATION: GETTING HERE ──────────────────────── */
+    .getting-here { background: #1F1810; color: #fff; scroll-margin-top: 8.8rem; }
+    .gh-inner {
+      display: grid;
+      grid-template-columns: 1fr 42rem;
+      gap: 6rem;
+      align-items: center;
+      padding: 10rem 4rem 8rem;
+    }
+    .gh-inner h2 {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-weight: 300;
+      font-size: clamp(4.4rem, 6vw, 7.2rem);
+      line-height: 1;
+      letter-spacing: -0.03em;
+      color: #fff;
+      margin: 0 0 3.2rem;
+    }
+    .gh-inner p { font-size: 1.6rem; line-height: 1.8; color: rgba(255,255,255,0.78); max-width: 48ch; margin: 0 0 2rem; }
+    .gh-map svg { width: 100%; height: auto; display: block; }
+    .gh-map .map-land { fill: rgba(244,240,231,0.06); stroke: rgba(187,173,147,0.55); stroke-width: 1; stroke-linejoin: round; }
+    .gh-map .map-lake { fill: rgba(46,92,80,0.75); stroke: rgba(187,173,147,0.5); stroke-width: 0.6; }
+    .gh-map .map-routes line { stroke: rgba(244,240,231,0.32); stroke-width: 1; stroke-dasharray: 3 5; }
+    .gh-map .map-dots circle { fill: #F4F0E7; }
+    .gh-map .map-home { fill: #B08D57; }
+    .gh-map .map-home-ring { fill: none; stroke: #B08D57; stroke-width: 1; }
+    .gh-map .map-town { font-family: 'AnaTui Macrons', Jost, sans-serif; font-size: 12px; letter-spacing: 2px; fill: #F4F0E7; }
+    .gh-map .map-home-label { fill: #C9A97A; font-weight: 500; }
+    .gh-map .map-town { paint-order: stroke; stroke: #2A231B; stroke-width: 4px; stroke-linejoin: round; }
+    .gh-map .map-note { font-size: 1.15rem; letter-spacing: 0.06em; color: rgba(255,255,255,0.45); margin: 0 0 1.6rem; text-align: center; max-width: none; }
+    .gh-accordion { padding-top: 6rem; padding-bottom: 10rem; }
+    .gh-accordion .accordion-section { padding-bottom: 0; border-top-color: #BBAD93; }
+    .gh-accordion .accordion-item { border-bottom-color: #BBAD93; }
+    .gh-accordion .accordion-trigger { padding: 2.8rem 0; }
+    .gh-accordion .accordion-trigger h3 { font-size: clamp(2.6rem, 3vw, 3.4rem); font-weight: 300; }
+    .accordion-trigger:focus-visible { outline: 2px solid #B08D57; outline-offset: 4px; }
+
+    /* ── LOCATION: DISCOVER MORE ─────────────────────── */
+    .discover { background: #ECE5D8; padding: 10rem 0 11rem; }
+    .discover h2 {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-weight: 300;
+      font-size: clamp(3.6rem, 4.2vw, 4.8rem);
+      letter-spacing: -0.025em;
+      color: #1F1810;
+      text-align: center;
+      margin: 0 0 5.6rem;
+    }
+    .discover-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2.4rem; }
+    .discover-card figure { margin: 0 0 2.4rem; aspect-ratio: 3 / 2; overflow: hidden; background: #E6DFD2; }
+    .discover-card img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.8s cubic-bezier(0.22, 1, 0.36, 1); }
+    .discover-card:hover img { transform: scale(1.04); }
+    .discover-card .eyebrow { margin-bottom: 0.8rem; color: #8C6D3F; }
+    .discover-card h3 {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-weight: 400;
+      font-size: 2.6rem;
+      color: #1F1810;
+      margin: 0 0 1.2rem;
+    }
+    .discover-card p { font-size: 1.5rem; line-height: 1.75; color: #444446; margin: 0 0 2rem; max-width: 40ch; }
+    /* ── NEWSLETTER BAR ──────────────────────────────── */
+    .nl-bar {
+      background: #46503E;
+      padding: 3.2rem 8rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 3rem;
+    }
+    .nl-bar-text h3 {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: 2.6rem;
+      font-weight: 400;
+      color: #fff;
+      margin: 0 0 0.4rem;
+    }
+    .nl-bar-text p { font-size: 1.3rem; color: rgba(255,255,255,0.58); margin: 0; }
+    .nl-form { display: flex; flex-shrink: 0; }
+    .nl-input {
+      font-family: 'AnaTui Macrons', 'Jost', sans-serif;
+      font-size: 1.3rem;
+      padding: 1.05rem 1.8rem;
+      border: 1px solid rgba(255,255,255,0.28);
+      background: rgba(255,255,255,0.1);
+      color: #fff;
+      outline: none;
+      width: 24rem;
+    }
+    .nl-form.is-soon { position: relative; }
+    .nl-form.is-soon .nl-input,
+    .nl-form.is-soon .nl-submit {
+      background: rgba(255,255,255,0.06);
+      border-color: rgba(255,255,255,0.14);
+      color: rgba(255,255,255,0.25);
+      cursor: not-allowed;
+      filter: grayscale(1);
+    }
+    .nl-form.is-soon .nl-submit { border: 1px solid rgba(255,255,255,0.14); border-left: none; }
+    .nl-form.is-soon .nl-input::placeholder { color: transparent; }
+    .nl-soon-field { position: relative; display: flex; flex: 1; }
+    .nl-soon-field .nl-input { flex: 1; }
+    .nl-soon-label {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'AnaTui Macrons', 'Jost', sans-serif;
+      font-size: 1.05rem;
+      font-weight: 500;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      color: rgba(255,255,255,0.78);
+      pointer-events: none;
+    }
+    .nl-input::placeholder { color: rgba(255,255,255,0.38); }
+    .nl-input:focus { border-color: #B08D57; }
+    .nl-submit {
+      font-family: 'AnaTui Macrons', 'Jost', sans-serif;
+      font-size: 1.05rem;
+      font-weight: 500;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      background: #B08D57;
+      color: #fff;
+      border: none;
+      padding: 1.05rem 2rem;
+      cursor: pointer;
+      transition: background 0.2s ease;
+    }
+    .nl-submit:hover { background: #C9A97A; }
+
+    /* ── FOOTER NEWSLETTER ───────────────────────────── */
+    .footer-nl {
+      background: #F5F0E8;
+      padding: 6.5rem 8rem;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5rem;
+    }
+    .footer-nl h3 {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: 2.6rem;
+      font-weight: 400;
+      color: #1F1810;
+      margin: 0 0 0.8rem;
+    }
+    .footer-nl p { font-size: 1.3rem; color: #666; margin: 0 0 2.2rem; }
+    .footer-nl .nl-form { max-width: 42rem; }
+    .footer-nl .nl-input { flex: 1; width: auto; }
+    .footer-nl .nl-form.is-soon .nl-input,
+    .footer-nl .nl-form.is-soon .nl-submit {
+      background: rgba(31,24,16,0.04);
+      border-color: rgba(31,24,16,0.16);
+      color: rgba(31,24,16,0.3);
+    }
+    .footer-nl .nl-soon-label { color: rgba(31,24,16,0.62); }
+
+    /* ── FOOTER ──────────────────────────────────────── */
+    footer {
+      background: #18180E;
+      padding: 5.5rem 8rem 3rem;
+    }
+    .footer-logo { height: 7.5rem; display: block; margin: 0 auto 3.5rem; }
+    .footer-nav {
+      display: flex;
+      justify-content: center;
+      gap: 3.5rem;
+      flex-wrap: wrap;
+      margin-bottom: 2.8rem;
+    }
+    .footer-nav a {
+      font-family: 'AnaTui Macrons', 'Jost', sans-serif;
+      font-size: 1.05rem;
+      font-weight: 400;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: rgba(255,255,255,0.44);
+      text-decoration: none;
+      transition: color 0.2s ease;
+    }
+    .footer-nav a:hover { color: #B08D57; }
+    .footer-social {
+      display: flex;
+      justify-content: center;
+      gap: 1.6rem;
+      margin-bottom: 3.2rem;
+    }
+    .footer-social a {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 3.8rem;
+      height: 3.8rem;
+      border: 1px solid rgba(255,255,255,0.18);
+      color: rgba(255,255,255,0.44);
+      text-decoration: none;
+      transition: border-color 0.2s ease, color 0.2s ease;
+    }
+    .footer-social a:hover { border-color: #B08D57; color: #B08D57; }
+    .footer-accreditations {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 2.4rem;
+      margin-bottom: 2.8rem;
+    }
+    .footer-accreditations img { height: 4.8rem; width: auto; object-fit: contain; }
+    .accred-link { display: block; transition: transform 0.25s ease; }
+    .accred-link img { display: block; }
+    .accred-link:hover { transform: translateY(-2px); }
+    .accred-link:hover img { opacity: 1; }
+    .accred-link:focus-visible { outline: 2px solid #B08D57; outline-offset: 4px; }
+    .accred-screen { mix-blend-mode: screen; opacity: 0.75; }
+    .accred-invert { filter: invert(1) brightness(1.1); opacity: 0.75; }
+    .footer-legal {
+      display: flex;
+      justify-content: center;
+      gap: 3rem;
+      flex-wrap: wrap;
+    }
+    .footer-legal a {
+      font-size: 1.05rem;
+      color: rgba(255,255,255,0.28);
+      text-decoration: none;
+      transition: color 0.2s ease;
+    }
+    .footer-legal a:hover { color: rgba(255,255,255,0.55); }
+
+    @media (max-width: 1100px) {
+      .nav-links { gap: 2.6rem; }
+    }
+    @media (max-width: 960px) {
+      .nav-toggle { display: block; }
+      .nav-actions .btn-teal-sm { padding: 0.8rem 1.6rem; }
+      .nav-links {
+        position: fixed;
+        inset: 0;
+        left: 0;
+        transform: none;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 3.2rem;
+        background: #1F1810;
+        opacity: 0;
+        visibility: hidden;
+        transition: opacity 0.3s ease, visibility 0.3s;
+        z-index: 101;
+      }
+      .nav.open .nav-links { opacity: 1; visibility: visible; }
+      .nav-links a { font-size: 1.5rem; }
+      .nav-logo, .nav-actions { position: relative; z-index: 102; }
+      .nav-logo { height: 3.6rem; }
+    }
+    @media (max-width: 1100px) {
+      .encounters { grid-template-columns: 1fr; gap: 4rem; }
+      .encounters-track { grid-auto-columns: calc((100% - 2rem) / 2); }
+      .gh-inner { grid-template-columns: 1fr 34rem; }
+      .story--b .story-copy, .story--c .story-copy--2 { padding-left: 0; }
+      .story--b .img-b, .story--c .story-copy--2 { margin-left: 0; }
+      .story--b .img-b { margin-left: 0; }
+    }
+    @media (max-width: 960px) {
+      .nav { padding: 1.6rem 2.4rem; }
+      .loc-hero { margin-top: 7rem; height: 52vh; }
+      .loc-title { padding: 6rem 2.4rem 2rem; }
+      .loc-wrap { padding: 0 2.4rem; }
+      .story { grid-template-columns: 1fr !important; row-gap: 3.2rem; margin: 7rem auto; }
+      .story > * { grid-column: 1 !important; grid-row: auto !important; margin: 0 !important; padding: 0 !important; }
+      .story .img-a, .story .img-b { aspect-ratio: 4 / 3 !important; }
+      .story--b .story-copy { order: -1; }
+      .encounters { margin: 7rem auto; }
+      .encounters-track { grid-auto-columns: 78%; }
+      .gh-inner { grid-template-columns: 1fr; padding: 7rem 2.4rem 6rem; gap: 4rem; }
+      .gh-map { max-width: 30rem; margin: 0 auto; }
+      .gh-accordion { padding-top: 4rem; padding-bottom: 7rem; }
+      .discover { padding: 7rem 0 8rem; }
+      .discover-grid { grid-template-columns: 1fr; gap: 4.8rem; }
+      .nl-bar { flex-direction: column; padding: 3.5rem 3rem; text-align: center; }
+      .nl-form { width: 100%; max-width: 38rem; }
+      .nl-input { flex: 1; width: auto; }
+      .footer-nl { grid-template-columns: 1fr; padding: 5rem 3rem; }
+      footer { padding: 4.5rem 3rem 2.5rem; }
+      .footer-nav { gap: 2rem; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .encounter img, .discover-card img, .text-link svg, .scroll-cue { transition: none; }
+      html { scroll-behavior: auto; }
+    }
+    html { scroll-behavior: smooth; }
+  </style>
+</head>
+<body>
+
+  <!-- NAV -->
+  <nav class="nav" id="site-nav" aria-label="Main navigation">
+    <a href="index.html" aria-label="AnaTui home">
+      <img src="brand_assets/AnaTui_Logo_White_Cropped.png" alt="AnaTui" class="nav-logo">
+    </a>
+    <ul class="nav-links" id="nav-links">
+      <li><a href="residence.html">Residence</a></li>
+      <li><a href="experiences.html">Experiences</a></li>
+      <li><a href="location.html" aria-current="page">Location</a></li>
+      <li><a href="about.html">About Us</a></li>
+      <li><a href="privacy.html">Privacy</a></li>
+    </ul>
+    <div class="nav-actions">
+      <a href="inquire.html" class="btn-teal-sm">Inquire</a>
+      <button class="nav-toggle" id="nav-toggle" aria-label="Open menu" aria-expanded="false" aria-controls="nav-links">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- HERO -->
+  <section class="loc-hero">
+    <img src="Gillespie%20Place%20439%20Anatui%20Take%202/Gillespie%20Pl%20439%20Anatui%20Take%202%20-%2003.jpg" alt="Lake Taupō and Mount Tauhara from AnaTui, Acacia Bay">
+    <a href="#location-intro" class="scroll-cue" aria-label="Scroll to content">
+      <svg width="40" height="20" viewBox="0 0 40 20" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M2 2l18 16L38 2"/></svg>
+    </a>
+  </section>
+
+  <main>
+    <!-- TITLE -->
+    <section class="loc-title" id="location-intro">
+      <h1>Location</h1>
+      <p>AnaTui sits high above Acacia Bay, on the northern shore of Lake Taupō. Below lies the largest lake in New Zealand, held within an ancient volcanic caldera at the heart of the North Island. Across the water rises Mount Tauhara and, on clear days, the snow-capped peaks of Tongariro beyond. The town is ten minutes away; the feeling is of being entirely apart from it.</p>
+      <a href="#getting-here" class="text-link">How do I get here?</a>
+    </section>
+
+    <div class="loc-wrap">
+
+      <!-- ACACIA BAY -->
+      <section class="story story--a story--single">
+        <figure class="img-a"><img src="website%20images/acacia-bay-clouds-2000.jpg" alt="AnaTui above Acacia Bay at dawn, with cloud settled low over Lake Taupō" style="object-position: 45% 50%;" loading="lazy"></figure>
+        <div class="story-copy">
+          <h2>Acacia Bay</h2>
+          <p>Acacia Bay is the quieter side of Taupō: a sheltered bay of native bush and calm morning water, close to town yet removed from it. AnaTui is set above the bay with protected land on one side and no neighbours on the other, so the whole of the lake lies before the house.</p>
+          <p>Mornings often begin with the water perfectly still. By evening, the light moves across Mount Tauhara and the lights of the town come on along the far shore.</p>
+        </div>
+      </section>
+
+      <!-- LAKE TAUPŌ -->
+      <section class="story story--b story--single">
+        <div class="story-copy">
+          <h2>Lake Taupō</h2>
+          <p>Lake Taupō fills a vast caldera shaped by some of the largest volcanic eruptions the world has known. Today it is calm, deep and remarkably clear: more than six hundred square kilometres of water reaching to the mountains on the southern horizon.</p>
+          <p>Swim from a quiet beach, take a launch to a hidden cove, or simply watch the weather cross the lake from the pool deck. From AnaTui, it is never out of sight.</p>
+        </div>
+        <figure class="img-a"><img src="website%20images/lake-taupo-sunrise-2000.jpg" alt="Sunrise over Lake Taupō with the peaks of Tongariro National Park on the horizon" style="object-position: center 62%;" loading="lazy"></figure>
+      </section>
+
+      <!-- ENCOUNTERS -->
+      <section class="encounters" aria-labelledby="encounters-title">
+        <div class="encounters-intro">
+          <h2 id="encounters-title">Days Beyond the Villa</h2>
+          <hr>
+          <p>From the lake at the foot of the property to the volcanic plateau to the south, the Central North Island rewards curiosity. Our concierge can arrange each of these privately, around the rhythm of your stay.</p>
+          <a href="experiences.html" class="text-link">View all experiences <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+        </div>
+        <div class="encounters-rail">
+          <div class="encounters-track" id="encounters-track" tabindex="0" aria-label="Experiences near AnaTui">
+          <article class="encounter">
+            <figure><img src="website%20images/experiences/taupo-fly-fishing-1a-1200.jpg" alt="Two anglers kneeling in a bush-lined river, holding up a large rainbow trout" loading="lazy"></figure>
+            <h3>Taupō Fly Fishing</h3>
+            <p>A full day with an expert local guide on the rivers of New Zealand’s premier fly-fishing region, in search of rainbow and brown trout.</p>
+            <a href="experience-taupo-fly-fishing.html" class="text-link">View experience <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+          </article>
+          <article class="encounter">
+            <figure><img src="website%20images/experiences/sky-to-shore-1-1200.jpg" alt="A luxury launch moored beneath the Ngātoroirangi Mine Bay Māori rock carvings" loading="lazy"></figure>
+            <h3>Sky to Shore</h3>
+            <p>A scenic helicopter flight from the AnaTui helipad, then a private cruise aboard Matariki Nui to the Māori rock carvings.</p>
+            <a href="experience-sky-to-shore.html" class="text-link">View experience <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+          </article>
+          <article class="encounter">
+            <figure><img src="website%20images/experiences/peaks-lake-sky-1-1200.jpg" alt="A helicopter lifting off over golden tussock at sunrise" loading="lazy"></figure>
+            <h3>Peaks, Lake &amp; Sky</h3>
+            <p>Fly over Tongariro National Park to a mountain picnic at Patutu Tops, then spend the afternoon cruising the lake’s remote bays.</p>
+            <a href="experience-peaks-lake-sky.html" class="text-link">View experience <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+          </article>
+          <article class="encounter">
+            <figure><img src="website%20images/experiences/taste-of-the-backcountry-3-1200.jpg" alt="A canvas lodge in the beech forest with a fire pit and lounge chairs" loading="lazy"></figure>
+            <h3>A Taste of the Backcountry</h3>
+            <p>A helicopter journey over the Kaimanawa Ranges to a riverside glamping site, where a chef-prepared barbecue lunch awaits.</p>
+            <a href="experience-taste-of-the-backcountry.html" class="text-link">View experience <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+          </article>
+          <article class="encounter">
+            <figure><img src="website%20images/experiences/heli-kai-1-1200.jpg" alt="Kai being lifted from a steaming hāngī pit" loading="lazy"></figure>
+            <h3>Heli Kai</h3>
+            <p>A full day of food and culture in the Kaimanawa Ranges, with a traditional Māori welcome and a hands-on lunch at Kai Waho.</p>
+            <a href="experience-heli-kai.html" class="text-link">View experience <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+          </article>
+          <article class="encounter">
+            <figure><img src="website%20images/experiences/anatui-by-night-1-1200.jpg" alt="The Milky Way over the dark treeline, with a red campfire glow below" loading="lazy"></figure>
+            <h3>AnaTui By Night</h3>
+            <p>A guided evening of stargazing with Beyond Earth, far from city lights, with hot drinks and campfire treats.</p>
+            <a href="experience-anatui-by-night.html" class="text-link">View experience <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+          </article>
+          <article class="encounter">
+            <figure><img src="website%20images/experiences/our-region-your-way-3-1200.jpg" alt="Guests in a boat beneath glowing glowworms in a cave" loading="lazy"></figure>
+            <h3>Our Region… Your Way</h3>
+            <p>A bespoke guided tour of the Central North Island, with a choice of Hobbiton, the Waitomo glowworm caves or Tongariro.</p>
+            <a href="experience-our-region-your-way.html" class="text-link">View experience <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+          </article>
+          </div>
+          <div class="rail-controls">
+            <button class="rail-btn" id="rail-prev" aria-label="Previous experiences">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+            </button>
+            <button class="rail-btn" id="rail-next" aria-label="Next experiences">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- KIA ORA + LOCAL FLAVOURS -->
+      <section class="story story--c">
+        <figure class="img-a"><img src="website%20images/iwi-mine-bay-2000.jpg" alt="Guests on the bow of a private launch at the Ngātoroirangi Mine Bay rock carvings on Lake Taupō" style="object-position: 62% center;" loading="lazy"></figure>
+        <div class="story-copy">
+          <h2>Te Ao Māori</h2>
+          <p>Taupō is the home of Ngāti Tūwharetoa, whose connection to the lake, its rivers and its mountains reaches back many centuries. In 1887 the iwi gifted the sacred peaks of Tongariro to the nation, forming New Zealand’s first national park.</p>
+          <p>Bespoke guided experiences, the Ngātoroirangi Mine Bay rock carvings and the region’s carving, weaving and contemporary art offer a way to connect with the rich culture of Aotearoa.</p>
+        </div>
+        <figure class="img-b"><img src="website%20images/local-flavours-heli-picnic-2000.jpg" alt="A riverside picnic with Hawke’s Bay wine beside a private helicopter" style="object-position: 62% center;" loading="lazy"></figure>
+        <div class="story-copy story-copy--2">
+          <h2>Local Flavours</h2>
+          <p>The Central North Island is rich in produce, and the private chef at AnaTui cooks with it: lamb and beef from the surrounding farmland, fruit and vegetables from nearby growers and herbs from the organic greenhouse on the property.</p>
+          <p>Hawke’s Bay, one of New Zealand’s great wine regions, is around two hours away, and its wines are a natural companion at the table. See <a href="residence.html">what’s included in your stay</a>.</p>
+        </div>
+      </section>
+
+    </div>
+
+    <!-- GETTING HERE -->
+    <section class="getting-here" id="getting-here">
+      <div class="loc-wrap gh-inner">
+        <div>
+          <h2>Getting Here</h2>
+          <p>Taupō lies at the centre of New Zealand’s North Island, around three hours by road from Auckland. Most guests arrive privately, by aircraft into Taupō Airport, fifteen minutes from the residence, or by helicopter directly to the property.</p>
+          <p>Our team arranges every transfer, so the journey is as considered as the stay itself.</p>
+        </div>
+        <figure class="gh-map">
+          <p class="map-note">Map shows the North Island of New Zealand only.</p>
+          <svg viewBox="0 0 423 643" role="img" aria-labelledby="map-title">
+              <title id="map-title">Map of New Zealand’s North Island showing AnaTui on Lake Taupō in relation to Auckland, Rotorua, Napier, Tongariro National Park and Wellington</title>
+              <path class="map-land" d="M299.0 455.6 L299.5 457.1 L304.4 460.4 L309.9 460.7 L307.5 466.2 L304.0 468.9 L302.5 475.7 L300.7 477.1 L295.5 490.9 L295.2 495.4 L288.6 507.3 L285.3 510.2 L283.4 508.9 L281.0 511.7 L280.3 514.7 L282.5 513.0 L278.4 521.4 L276.5 529.3 L272.1 529.5 L268.0 535.6 L264.3 539.4 L261.7 545.6 L259.5 546.4 L251.7 565.4 L250.8 567.1 L247.5 568.3 L246.1 569.9 L240.9 584.4 L234.2 593.3 L221.7 603.8 L214.6 608.1 L200.2 619.0 L195.7 620.7 L192.4 623.8 L186.3 624.7 L183.7 620.7 L182.7 616.7 L183.7 609.2 L182.7 607.8 L173.0 604.7 L169.7 606.1 L165.9 609.9 L164.3 609.8 L161.9 607.9 L162.6 605.5 L161.9 600.5 L164.3 593.3 L163.3 591.5 L158.4 591.9 L156.0 594.6 L155.8 596.0 L159.8 597.6 L158.1 600.7 L156.0 600.0 L153.7 601.7 L150.6 601.1 L145.1 597.1 L144.4 594.2 L145.1 592.6 L150.3 590.5 L154.6 585.9 L157.2 581.5 L159.6 580.0 L161.0 582.1 L161.9 581.4 L161.9 578.7 L160.3 576.3 L166.4 571.2 L169.3 562.1 L173.3 558.0 L179.9 545.2 L183.0 536.4 L183.7 528.2 L185.3 527.6 L184.6 523.1 L186.3 513.4 L182.0 497.7 L168.5 481.5 L164.1 478.7 L160.3 477.0 L153.4 476.9 L142.3 474.0 L133.8 466.5 L126.0 456.1 L119.2 453.2 L104.3 450.2 L92.9 441.0 L90.8 437.7 L89.1 429.9 L90.6 422.1 L92.4 418.3 L95.3 415.9 L102.1 412.9 L118.9 402.4 L129.1 402.5 L132.4 401.5 L144.0 389.3 L145.6 379.7 L146.8 379.4 L147.7 356.3 L150.1 351.0 L151.5 344.8 L152.5 335.2 L151.3 330.6 L151.8 329.5 L156.3 329.5 L157.4 332.3 L157.9 331.0 L160.7 333.6 L161.9 332.9 L160.0 331.0 L165.7 330.6 L166.9 328.8 L164.8 329.5 L164.3 327.1 L161.2 325.4 L160.0 325.7 L158.9 328.1 L157.0 327.8 L157.4 324.2 L163.3 319.4 L162.6 316.4 L161.0 316.3 L158.6 320.7 L156.7 319.4 L157.0 309.9 L158.9 305.9 L169.3 304.1 L167.4 302.4 L169.3 299.6 L168.8 298.3 L165.0 301.8 L164.1 301.3 L161.9 302.2 L161.0 300.8 L156.7 284.4 L152.9 275.0 L152.7 269.3 L156.3 267.8 L158.4 262.7 L160.0 262.1 L159.8 261.1 L156.3 262.7 L153.9 266.6 L152.9 267.1 L151.5 265.8 L141.6 241.8 L144.7 242.2 L147.3 241.4 L148.9 242.4 L148.0 244.8 L151.3 251.5 L151.5 254.2 L153.7 257.1 L154.4 255.2 L153.4 251.8 L157.9 250.6 L152.0 249.5 L156.7 245.8 L157.0 247.8 L161.2 243.2 L162.9 243.0 L166.2 246.5 L167.4 245.2 L166.7 242.1 L161.0 240.0 L159.3 236.2 L157.7 238.1 L156.7 237.3 L156.5 235.4 L159.8 231.8 L155.5 231.0 L148.9 231.9 L147.0 233.3 L145.1 238.1 L143.0 236.7 L140.7 239.4 L139.2 240.0 L137.8 239.3 L131.9 216.6 L117.5 194.6 L117.5 188.9 L118.9 188.4 L118.4 193.0 L121.0 189.5 L125.8 197.0 L128.4 198.7 L127.4 200.4 L130.7 201.7 L128.1 202.8 L129.1 204.0 L128.6 205.7 L131.4 206.8 L131.4 204.5 L133.3 208.5 L134.0 206.8 L134.7 206.9 L135.5 203.4 L137.3 201.1 L135.9 201.7 L135.2 200.0 L135.9 196.3 L135.5 195.3 L134.7 196.6 L134.5 195.9 L134.5 191.2 L135.9 189.5 L134.0 186.8 L135.7 184.0 L133.1 182.7 L130.7 185.2 L126.7 185.7 L123.2 183.7 L122.9 181.0 L123.6 181.5 L125.1 179.3 L127.0 180.4 L131.0 179.7 L139.2 174.0 L138.5 171.8 L132.4 175.7 L131.7 174.7 L128.1 177.4 L125.1 176.3 L125.3 174.5 L128.8 176.3 L132.6 165.9 L134.5 166.4 L134.0 164.2 L131.0 163.1 L130.3 168.5 L128.8 170.8 L127.0 171.8 L128.1 170.1 L126.2 169.9 L125.8 167.8 L122.9 167.1 L123.6 162.5 L120.6 164.8 L120.8 162.5 L119.9 162.4 L117.0 164.8 L117.7 167.4 L121.3 168.4 L122.0 169.3 L121.5 171.5 L122.7 171.6 L124.1 170.3 L126.0 172.9 L123.2 173.7 L122.7 175.0 L121.0 174.9 L118.7 173.3 L114.4 167.1 L109.9 166.8 L105.0 162.4 L104.0 156.3 L102.1 154.3 L101.4 151.8 L98.6 149.2 L101.7 145.7 L101.0 143.0 L99.1 141.7 L100.0 146.5 L97.4 147.9 L97.2 149.2 L102.4 155.9 L105.4 165.1 L107.8 166.5 L113.7 175.4 L116.6 175.9 L117.0 176.9 L115.6 177.6 L118.4 181.8 L116.6 184.7 L113.5 186.1 L110.4 186.2 L108.8 183.2 L106.6 175.2 L98.1 163.1 L95.8 158.1 L66.2 116.6 L65.7 115.0 L68.3 110.6 L70.2 104.2 L71.6 104.9 L72.1 103.8 L75.0 106.7 L75.2 102.0 L76.8 104.9 L77.6 100.3 L78.7 99.1 L81.1 99.1 L82.8 94.9 L80.4 95.7 L79.7 93.7 L78.5 93.3 L78.3 96.9 L76.6 91.6 L75.4 92.9 L76.6 98.8 L75.4 99.7 L71.9 98.4 L71.6 100.7 L69.8 101.5 L68.1 100.0 L66.2 101.5 L66.7 102.7 L64.8 104.4 L65.0 111.8 L64.3 112.6 L57.2 101.5 L59.8 97.4 L58.2 97.4 L60.3 94.0 L58.4 94.3 L57.0 95.7 L55.8 99.7 L52.7 95.7 L56.3 92.2 L51.1 93.0 L45.9 87.1 L45.7 84.4 L46.6 83.8 L49.0 84.8 L52.5 77.7 L51.8 69.2 L49.7 64.0 L43.8 56.6 L41.6 51.0 L39.5 49.6 L26.3 30.9 L18.0 25.0 L19.9 22.1 L19.9 19.1 L22.5 20.8 L26.3 21.0 L27.9 22.1 L32.9 19.3 L40.2 20.0 L43.5 18.0 L44.7 19.1 L42.1 22.1 L41.9 28.5 L40.2 28.9 L38.3 26.1 L38.8 24.2 L37.4 23.8 L36.2 27.9 L35.7 28.5 L34.8 27.8 L33.4 30.1 L36.0 32.5 L37.9 30.1 L36.9 32.5 L37.6 33.0 L39.3 31.8 L40.0 39.3 L41.4 36.7 L41.2 31.9 L40.0 30.1 L41.9 31.0 L44.2 43.4 L51.1 51.3 L51.8 54.7 L47.3 49.6 L47.5 52.6 L50.1 55.6 L58.9 61.0 L56.8 65.4 L57.0 69.2 L60.8 69.9 L61.7 67.2 L63.6 65.8 L62.4 59.4 L62.9 57.6 L67.4 55.7 L68.1 51.5 L69.3 53.2 L68.8 56.0 L71.6 54.7 L71.2 55.7 L72.4 57.7 L66.4 59.1 L66.0 60.6 L66.9 63.5 L70.7 67.8 L75.4 67.6 L77.8 69.9 L78.7 68.1 L76.6 65.4 L77.1 62.5 L79.7 64.7 L81.3 63.7 L83.7 66.4 L87.5 65.4 L88.4 68.5 L90.8 69.2 L87.0 74.0 L89.4 76.7 L91.0 76.3 L92.2 69.9 L95.0 68.6 L97.9 68.6 L99.3 71.5 L103.1 75.0 L104.5 78.6 L111.8 78.8 L114.7 81.8 L115.1 84.0 L112.5 84.8 L111.1 82.0 L109.7 82.5 L108.8 81.4 L106.6 82.8 L108.5 85.4 L106.2 85.7 L106.2 86.8 L107.1 87.6 L111.1 87.1 L112.1 88.4 L111.1 91.6 L114.2 95.4 L114.9 99.7 L116.1 96.3 L118.9 97.4 L118.4 95.7 L121.5 96.6 L121.3 94.9 L115.8 93.0 L115.1 91.6 L121.5 91.6 L121.0 90.5 L123.2 91.0 L128.1 85.4 L128.8 87.5 L127.2 90.9 L127.4 94.7 L128.6 95.7 L131.4 95.7 L130.7 97.4 L132.9 100.0 L131.4 100.7 L127.0 96.3 L130.5 103.8 L131.9 104.9 L135.0 104.9 L137.8 109.6 L138.1 110.8 L135.5 111.0 L135.9 112.0 L142.5 118.6 L143.0 120.6 L142.1 123.4 L138.3 122.3 L136.4 122.7 L139.9 125.1 L138.5 125.7 L141.4 127.1 L139.0 129.2 L143.5 132.6 L143.3 136.3 L144.9 139.4 L143.0 140.0 L139.0 136.7 L139.5 135.2 L137.6 134.5 L137.6 133.2 L134.0 134.3 L132.4 133.2 L131.4 134.9 L130.3 134.9 L130.0 130.3 L128.6 128.5 L128.1 139.3 L129.8 140.1 L131.2 137.4 L132.4 137.3 L138.1 138.3 L139.2 139.8 L139.0 141.4 L136.4 144.7 L137.3 145.8 L137.6 151.6 L142.5 155.6 L145.9 156.2 L146.6 157.3 L146.1 161.7 L154.8 173.2 L159.3 176.3 L159.3 178.0 L157.7 178.3 L157.9 180.7 L162.9 182.1 L154.4 182.4 L156.5 189.2 L156.3 193.6 L153.9 187.9 L152.0 187.2 L153.2 192.3 L151.8 193.0 L153.9 194.7 L151.5 198.1 L152.5 202.5 L155.3 204.4 L159.8 203.4 L161.2 204.0 L156.3 206.8 L152.5 205.7 L154.8 209.2 L158.9 221.8 L155.5 220.3 L153.9 221.3 L153.4 219.0 L152.2 218.6 L151.3 216.3 L148.0 217.6 L145.9 219.6 L149.9 220.1 L147.7 222.0 L149.4 223.7 L149.6 228.8 L151.1 228.9 L151.3 225.8 L151.8 226.5 L154.4 223.5 L162.6 224.1 L164.1 225.1 L163.8 227.6 L162.2 229.9 L163.6 233.0 L166.4 223.0 L168.3 231.0 L172.3 229.9 L170.9 226.5 L172.6 226.1 L175.9 226.9 L176.8 228.8 L176.1 232.6 L176.8 234.2 L177.8 234.4 L182.0 232.0 L183.2 232.7 L186.5 231.8 L189.3 233.6 L192.2 237.4 L191.9 249.3 L194.8 254.0 L197.1 255.4 L200.2 255.4 L205.6 253.5 L207.5 251.8 L208.5 253.0 L208.7 256.6 L210.6 257.7 L212.0 257.0 L210.1 255.7 L207.5 246.1 L207.3 239.3 L205.4 233.5 L199.3 225.2 L203.8 224.9 L204.7 223.5 L200.7 223.0 L203.0 222.1 L203.3 221.3 L201.6 220.5 L205.9 218.7 L205.6 216.6 L204.2 217.7 L203.8 216.9 L203.8 214.3 L202.3 211.8 L203.8 207.5 L203.3 205.7 L201.4 204.9 L199.7 202.3 L195.0 199.6 L194.1 193.9 L194.5 192.6 L199.5 192.5 L201.4 195.6 L204.0 197.3 L205.6 195.3 L207.5 199.0 L207.5 201.1 L206.1 202.8 L207.3 204.0 L210.1 204.4 L210.6 209.8 L209.0 208.6 L208.2 209.6 L209.2 210.9 L212.0 210.9 L212.0 216.7 L215.6 214.9 L214.2 214.3 L215.3 213.3 L217.9 214.4 L221.7 212.2 L225.0 213.6 L226.7 212.9 L226.4 215.4 L223.8 215.4 L222.2 218.4 L218.9 220.4 L217.0 223.5 L217.5 226.1 L219.6 227.4 L220.5 225.5 L220.1 223.0 L221.0 221.8 L222.4 222.5 L225.0 222.0 L226.4 223.2 L229.0 234.4 L227.6 241.1 L228.1 241.7 L230.0 239.7 L231.2 241.3 L228.8 247.4 L230.9 248.9 L231.2 253.5 L229.0 250.6 L230.0 256.0 L229.0 257.0 L231.2 258.0 L232.6 260.4 L233.8 268.3 L236.6 274.2 L236.6 275.3 L235.2 274.7 L234.7 276.1 L238.0 277.0 L241.3 279.3 L244.4 284.8 L247.2 287.6 L247.5 289.1 L244.4 286.8 L241.3 286.6 L240.2 285.7 L243.0 284.5 L237.3 280.0 L232.6 280.4 L234.0 282.2 L233.5 284.5 L236.4 286.1 L235.7 287.4 L236.6 290.1 L238.0 290.3 L239.4 289.1 L242.0 293.2 L243.0 292.5 L244.9 294.3 L246.8 292.3 L248.0 292.6 L248.9 293.2 L249.6 297.1 L252.4 296.6 L249.6 288.9 L250.6 288.5 L254.1 293.9 L263.6 297.7 L266.6 300.1 L268.5 300.1 L269.7 301.3 L270.4 300.7 L283.4 310.3 L298.8 314.6 L302.3 316.9 L308.5 317.7 L310.8 319.1 L306.3 319.3 L311.5 322.5 L312.5 322.1 L311.8 319.1 L312.9 318.8 L314.8 320.3 L319.3 320.3 L320.5 322.0 L322.2 319.7 L330.7 318.7 L338.5 313.3 L341.3 310.8 L342.7 304.9 L346.0 303.0 L350.5 293.5 L359.5 291.0 L361.9 287.6 L367.1 286.2 L368.2 284.5 L367.1 282.2 L386.0 283.5 L388.3 284.8 L387.4 286.2 L390.0 288.5 L395.4 289.3 L397.6 290.9 L400.4 290.9 L404.9 295.4 L403.0 299.8 L400.4 302.4 L398.3 308.3 L395.9 310.0 L390.5 321.7 L392.6 327.2 L392.4 329.5 L389.3 332.9 L390.9 336.4 L388.6 343.0 L391.4 347.2 L389.5 350.0 L388.6 354.2 L390.2 355.0 L390.5 357.1 L387.6 359.1 L387.4 365.2 L379.6 374.3 L371.8 380.8 L367.5 378.0 L363.3 379.6 L363.3 382.0 L365.2 385.5 L363.5 389.5 L362.8 398.8 L361.2 405.9 L361.9 407.6 L360.0 411.7 L364.5 412.3 L366.6 413.5 L367.5 415.6 L364.0 419.1 L361.9 426.1 L359.0 429.1 L357.1 423.8 L356.7 418.7 L358.8 413.7 L357.8 412.2 L356.7 412.2 L355.7 413.5 L352.2 411.5 L331.1 410.6 L329.0 409.6 L327.4 411.2 L306.3 421.4 L303.7 427.8 L297.8 433.9 L295.7 440.8 L298.3 446.2 L299.0 455.6 Z"/>
+              <path class="map-lake" d="M241.4 385.2 L241.2 388.0 L239.3 388.6 L238.2 391.3 L236.4 393.8 L230.6 397.0 L227.3 397.0 L227.3 399.5 L226.6 400.0 L222.6 400.9 L220.1 400.6 L222.0 393.2 L224.2 390.5 L224.3 387.5 L223.7 386.5 L222.8 386.4 L219.7 387.5 L219.7 381.5 L223.3 377.2 L227.1 376.2 L228.0 377.8 L229.7 376.0 L231.2 376.3 L231.4 377.2 L230.5 378.7 L231.5 379.3 L234.0 377.9 L234.1 379.9 L235.8 381.6 L238.6 381.3 L238.9 379.7 L240.1 378.8 L240.7 379.1 L241.6 380.3 L241.4 385.2 Z"/>
+              <g class="map-routes">
+                <line x1="238.0" y1="379.4" x2="155.1" y2="223.8"/>
+                <line x1="238.0" y1="379.4" x2="252.8" y2="332.1"/>
+                <line x1="238.0" y1="379.4" x2="296.2" y2="446.0"/>
+                <line x1="238.0" y1="379.4" x2="206.2" y2="421.4"/>
+                <line x1="238.0" y1="379.4" x2="156.0" y2="596.7"/>
+              </g>
+              <g class="map-dots">
+                <circle cx="155.1" cy="223.8" r="3.5"/>
+                <circle cx="252.8" cy="332.1" r="3.5"/>
+                <circle cx="296.2" cy="446.0" r="3.5"/>
+                <circle cx="206.2" cy="421.4" r="3.5"/>
+                <circle cx="156.0" cy="596.7" r="3.5"/>
+              </g>
+              <circle class="map-home-ring" cx="238.0" cy="379.4" r="13"/>
+              <circle class="map-home" cx="238.0" cy="379.4" r="5"/>
+              <g class="map-labels">
+                <text x="167.1" y="228.3" text-anchor="start" class="map-town">AUCKLAND</text>
+                <text x="264.8" y="336.6" text-anchor="start" class="map-town">ROTORUA</text>
+                <text x="308.2" y="450.5" text-anchor="start" class="map-town">NAPIER</text>
+                <text x="194.2" y="425.9" text-anchor="end" class="map-town">TONGARIRO</text>
+                <text x="168.0" y="601.2" text-anchor="start" class="map-town">WELLINGTON</text>
+                <text x="257.0" y="383.9" class="map-town map-home-label">ANATUI</text>
+              </g>
+            </svg>
+        </figure>
+      </div>
+    </section>
+    <div class="loc-wrap gh-accordion">
+      <div class="accordion-section">
+        <div class="accordion-item">
+          <button class="accordion-trigger" aria-expanded="false" onclick="toggleAccordion(this)">
+            <h3>Private Flights</h3>
+            <span class="accordion-icon" aria-hidden="true"></span>
+          </button>
+          <div class="accordion-body">
+            <p>Taupō Airport is a fifteen-minute drive from AnaTui and welcomes private and charter aircraft. International guests usually arrive through Auckland International Airport and continue onward by private aircraft or helicopter.</p>
+            <p>Share your arrival details with our team and a driver will be waiting when you land.</p>
+          </div>
+        </div>
+        <div class="accordion-item">
+          <button class="accordion-trigger" aria-expanded="false" onclick="toggleAccordion(this)">
+            <h3>Helicopter Transfers</h3>
+            <span class="accordion-icon" aria-hidden="true"></span>
+          </button>
+          <div class="accordion-body">
+            <p>AnaTui has helicopter access directly to the property. Transfers can be arranged from Auckland, Taupō Airport or elsewhere in the North Island. Please let our team know when booking so landing can be arranged.</p>
+          </div>
+        </div>
+        <div class="accordion-item">
+          <button class="accordion-trigger" aria-expanded="false" onclick="toggleAccordion(this)">
+            <h3>Self Drive</h3>
+            <span class="accordion-icon" aria-hidden="true"></span>
+          </button>
+          <div class="accordion-body">
+            <p>Taupō is around three hours south of Auckland via State Highway 1, and around four and a half hours north of Wellington. AnaTui is in Acacia Bay, ten minutes from Taupō town centre. Full directions are provided when your booking is confirmed.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- DISCOVER MORE -->
+    <section class="discover" aria-labelledby="discover-title">
+      <div class="loc-wrap">
+        <h2 id="discover-title">Discover More</h2>
+        <div class="discover-grid">
+          <article class="discover-card">
+            <figure><img src="Gillespie%20Place%20439%20Anatui%20Take%202/Gillespie%20Pl%20439%20Anatui%20Take%202%20-%2007.jpg" alt="The living room at AnaTui" loading="lazy"></figure>
+            <p class="eyebrow">Residence</p>
+            <h3>Space to Gather</h3>
+            <p>Four ensuite bedrooms, generous living spaces and uninterrupted lake and mountain views.</p>
+            <a href="residence.html" class="text-link">Discover the residence <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+          </article>
+          <article class="discover-card">
+            <figure><img src="Gillespie%20Place%20439%20Anatui%20Take%202/Gillespie%20Pl%20439%20Anatui%20Take%202%20-%2023.jpg" alt="A bedroom at AnaTui" loading="lazy"></figure>
+            <p class="eyebrow">Stay</p>
+            <h3>Rates &amp; Inclusions</h3>
+            <p>Choose a fully hosted stay, or shape a more independent one around the way you prefer to travel.</p>
+            <a href="residence.html" class="text-link">View rates <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+          </article>
+          <article class="discover-card">
+            <figure><img src="Gillespie%20Place%20439%20Anatui%20Take%202/Gillespie%20Pl%20439%20Anatui%20Take%202%20-%2001.jpg" alt="The carved timber entrance doors at AnaTui" loading="lazy"></figure>
+            <p class="eyebrow">Inquire</p>
+            <h3>Plan Your Stay</h3>
+            <p>Exclusive-use stays are available from 1 December 2026, for up to eight guests.</p>
+            <a href="inquire.html" class="text-link">Make an inquiry <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- NEWSLETTER BAR -->
+  <div class="nl-bar">
+    <div class="nl-bar-text">
+      <h3>Stories from above the lake</h3>
+      <p>Be the first to hear news from AnaTui and discover more of Taupō.</p>
+    </div>
+    <form class="nl-form is-soon" onsubmit="return false;" aria-disabled="true">
+      <span class="nl-soon-field">
+        <input type="email" class="nl-input" placeholder="Email address" disabled aria-label="Email address (sign-up coming soon)">
+        <span class="nl-soon-label">Coming soon</span>
+      </span>
+      <button type="submit" class="nl-submit" disabled>Sign Up</button>
+    </form>
+  </div>
+
+  <!-- FOOTER NEWSLETTER -->
+  <div class="footer-nl">
+    <div>
+      <h3>Stories from AnaTui</h3>
+      <p>Occasional notes from the residence, the lake and the people who bring each stay to life.</p>
+      <form class="nl-form is-soon" onsubmit="return false;" aria-disabled="true">
+        <span class="nl-soon-field">
+          <input type="email" class="nl-input" placeholder="Email address" disabled aria-label="Email address (sign-up coming soon)">
+          <span class="nl-soon-label">Coming soon</span>
+        </span>
+        <button type="submit" class="nl-submit" disabled>Sign Up</button>
+      </form>
+    </div>
+    <div style="display:flex; flex-direction:column; justify-content:center;">
+      <h3>Plan your stay</h3>
+      <p>We are now taking inquiries for exclusive-use stays from 1 December 2026.</p>
+      <a href="inquire.html" class="btn-teal" style="align-self:flex-start;">Inquire</a>
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <footer>
+    <img src="brand_assets/AnaTui_Logo_White_Transparent.png" alt="AnaTui" class="footer-logo">
+    <nav class="footer-nav" aria-label="Footer navigation">
+      <a href="residence.html">Residence</a>
+      <a href="experiences.html">Experiences</a>
+      <a href="location.html">Location</a>
+      <a href="about.html">About Us</a>
+      <a href="privacy.html">Privacy</a>
+    </nav>
+    <div class="footer-social">
+      <a href="https://www.facebook.com/profile.php?id=61593792398603" target="_blank" rel="noopener noreferrer" aria-label="AnaTui on Facebook">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>
+      </a>
+      <a href="https://www.instagram.com/anatuinz/" target="_blank" rel="noopener noreferrer" aria-label="AnaTui on Instagram">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
+      </a>
+    </div>
+    <div class="footer-accreditations">
+      <a href="https://sustainabletourism.nz" target="_blank" rel="noopener noreferrer" class="accred-link"><img src="website%20images/Sustainable%20Tourism%20logo.jpg" alt="Sustainable Tourism" class="accred-screen"></a>
+      <a href="https://www.tiakinewzealand.com" target="_blank" rel="noopener noreferrer" class="accred-link"><img src="website%20images/Tiaki%20Promise%20logo%20(black).png" alt="Tiaki Promise" class="accred-invert"></a>
+    </div>
+    <div class="footer-legal">
+      <a href="#">Booking Terms &amp; Conditions</a>
+      <a href="#">Contact</a>
+      <a href="privacy.html">Privacy Policy</a>
+    </div>
+  </footer>
+
+  <script>
+    function toggleAccordion(btn) {
+      const item = btn.closest('.accordion-item');
+      const open = !item.classList.contains('open');
+      document.querySelectorAll('.accordion-item.open').forEach(el => {
+        el.classList.remove('open');
+        el.querySelector('.accordion-trigger').setAttribute('aria-expanded', 'false');
+      });
+      if (open) { item.classList.add('open'); btn.setAttribute('aria-expanded', 'true'); }
+    }
+    (() => {
+      const track = document.getElementById('encounters-track');
+      const prev = document.getElementById('rail-prev');
+      const next = document.getElementById('rail-next');
+      const step = () => track.querySelector('.encounter').getBoundingClientRect().width + 20;
+      const update = () => {
+        prev.disabled = track.scrollLeft <= 2;
+        next.disabled = track.scrollLeft + track.clientWidth >= track.scrollWidth - 2;
+      };
+      prev.addEventListener('click', () => track.scrollBy({ left: -step(), behavior: 'smooth' }));
+      next.addEventListener('click', () => track.scrollBy({ left: step(), behavior: 'smooth' }));
+      track.addEventListener('scroll', update, { passive: true });
+      window.addEventListener('resize', update);
+      update();
+    })();
+  </script>
+  <script>
+    (() => {
+      const nav = document.getElementById('site-nav');
+      const toggle = document.getElementById('nav-toggle');
+      const setOpen = (open) => {
+        nav.classList.toggle('open', open);
+        toggle.setAttribute('aria-expanded', open);
+        toggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+        document.body.style.overflow = open ? 'hidden' : '';
+      };
+      toggle.addEventListener('click', () => setOpen(!nav.classList.contains('open')));
+      document.querySelectorAll('#nav-links a').forEach(a => a.addEventListener('click', () => setOpen(false)));
+      document.addEventListener('keydown', e => { if (e.key === 'Escape') setOpen(false); });
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Inquire — AnaTui</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Jost:wght@200;300;400;500&display=swap" rel="stylesheet">
+
+  <style>
+    /* Jost draws macron vowels incorrectly; these characters use a matching League Spartan subset */
+    @font-face {
+      font-family: 'AnaTui Macrons';
+      font-style: normal;
+      font-weight: 100 900;
+      font-display: swap;
+      src: url('brand_assets/fonts/league-spartan-macrons.woff2') format('woff2');
+      unicode-range: U+0100-0101, U+0112-0113, U+012A-012B, U+014C-014D, U+016A-016B;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html { font-size: 62.5%; min-height: 100%; }
+    body {
+      font-family: 'AnaTui Macrons', 'Jost', system-ui, sans-serif;
+      font-size: 1.6rem;
+      line-height: 1.6;
+      background: #F5F0E8;
+      color: #444446;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+      margin: 0;
+    }
+    ::selection { color: #fff; background: #1F1810; }
+
+    /* ── NAV ─────────────────────────────────────────── */
+    .nav {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 2.2rem 4.5rem;
+      background: #1F1810;
+      border-bottom: 1px solid rgba(255,255,255,0.07);
+    }
+    .nav-logo { height: 4.4rem; display: block; }
+    .nav-links {
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 4rem;
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+    .nav-links a {
+      font-family: 'AnaTui Macrons', 'Jost', sans-serif;
+      font-size: 1.1rem;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: rgba(255,255,255,0.88);
+      text-decoration: none;
+      padding: 0.6rem 0;
+      position: relative;
+      transition: color 0.2s ease;
+    }
+    .nav-links a::after {
+      content: '';
+      position: absolute;
+      left: 0; right: 0; bottom: 0;
+      height: 1px;
+      background: #B08D57;
+      transform: scaleX(0);
+      transform-origin: left;
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .nav-links a:hover { color: #fff; }
+    .nav-links a:hover::after { transform: scaleX(1); }
+    .nav-links a:active { color: #B08D57; }
+    .nav-links a:focus-visible { outline: 2px solid #B08D57; outline-offset: 4px; }
+    .nav-actions { display: flex; align-items: center; gap: 1.6rem; }
+    .nav-toggle {
+      display: none;
+      width: 4.2rem;
+      height: 4.2rem;
+      background: none;
+      border: 1px solid rgba(255,255,255,0.35);
+      cursor: pointer;
+      position: relative;
+      z-index: 102;
+    }
+    .nav-toggle span {
+      position: absolute;
+      left: 1.1rem; right: 1.1rem;
+      height: 1.5px;
+      background: #fff;
+      transition: transform 0.3s ease, opacity 0.2s ease;
+    }
+    .nav-toggle span:nth-child(1) { top: 1.45rem; }
+    .nav-toggle span:nth-child(2) { top: 2.05rem; }
+    .nav-toggle span:nth-child(3) { top: 2.65rem; }
+    .nav.open .nav-toggle span:nth-child(1) { transform: translateY(0.6rem) rotate(45deg); }
+    .nav.open .nav-toggle span:nth-child(2) { opacity: 0; }
+    .nav.open .nav-toggle span:nth-child(3) { transform: translateY(-0.6rem) rotate(-45deg); }
+    .nav-toggle:focus-visible { outline: 2px solid #B08D57; outline-offset: 2px; }
+    .nav-links a[aria-current="page"] { color: #fff; }
+    .nav-links a[aria-current="page"]::after { transform: scaleX(1); }
+    .btn-teal-sm {
+      font-family: 'AnaTui Macrons', 'Jost', sans-serif;
+      font-size: 1.05rem;
+      font-weight: 500;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: #fff;
+      background: #2E5C50;
+      border: none;
+      padding: 0.9rem 2.2rem;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-block;
+      transition: background 0.2s ease;
+    }
+    .btn-teal-sm:hover { background: #3D7A6B; }
+    .btn-teal-sm:focus-visible { outline: 2px solid #B08D57; outline-offset: 2px; }
+
+    /* ── SHARED TOKENS ───────────────────────────────── */
+    .eyebrow {
+      font-family: 'AnaTui Macrons', 'Jost', sans-serif;
+      font-size: 1rem;
+      font-weight: 500;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: #B08D57;
+      margin: 0 0 1.6rem;
+    }
+    .display-heading {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-weight: 300;
+      line-height: 1.08;
+      letter-spacing: -0.022em;
+    }
+    .btn-outline {
+      display: inline-block;
+      font-family: 'AnaTui Macrons', 'Jost', sans-serif;
+      font-size: 1.05rem;
+      font-weight: 500;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: #1F1810;
+      border: 1.5px solid #1F1810;
+      padding: 1rem 2.8rem;
+      text-decoration: none;
+      cursor: pointer;
+      background: transparent;
+      transition: background 0.22s ease, color 0.22s ease;
+      white-space: nowrap;
+    }
+    .btn-outline:hover { background: #1F1810; color: #F5F0E8; }
+    .btn-outline:focus-visible { outline: 2px solid #B08D57; outline-offset: 2px; }
+
+    /* ── PAGE LAYOUT ─────────────────────────────────── */
+    .page-wrap {
+      padding-top: 9.5rem;
+      padding-bottom: 0;
+    }
+    .res-container {
+      max-width: 86rem;
+      margin: 0 auto;
+      padding: 7rem 4.5rem 8rem;
+    }
+    .res-container .display-heading {
+      font-size: clamp(3.6rem, 5vw, 5.8rem);
+      color: #1F1810;
+      margin: 0 0 2.4rem;
+    }
+    .res-intro {
+      font-size: 1.5rem;
+      line-height: 1.75;
+      color: #666;
+      max-width: 64ch;
+      margin: 0 0 1.6rem;
+    }
+    .res-note {
+      font-size: 1.25rem;
+      color: #999;
+      margin: 0 0 4rem;
+    }
+
+    /* ── FORM ────────────────────────────────────────── */
+    .res-form { width: 100%; }
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 2.4rem;
+      margin-bottom: 2.4rem;
+    }
+    .form-group { display: flex; flex-direction: column; margin-bottom: 2.4rem; }
+    .form-row .form-group { margin-bottom: 0; }
+    .form-group label {
+      font-family: 'AnaTui Macrons', 'Jost', sans-serif;
+      font-size: 1.2rem;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      color: #1F1810;
+      margin-bottom: 0.7rem;
+    }
+    .form-group input,
+    .form-group select,
+    .form-group textarea {
+      font-family: 'AnaTui Macrons', 'Jost', sans-serif;
+      font-size: 1.4rem;
+      font-weight: 400;
+      color: #444446;
+      background: #fff;
+      border: 1px solid #D8D2C8;
+      padding: 1.1rem 1.6rem;
+      outline: none;
+      width: 100%;
+      appearance: none;
+      -webkit-appearance: none;
+      transition: border-color 0.2s ease;
+      border-radius: 0;
+    }
+    .form-group input::placeholder,
+    .form-group textarea::placeholder { color: #B8B2AA; }
+    .form-group input:focus,
+    .form-group select:focus,
+    .form-group textarea:focus { border-color: #B08D57; }
+    .form-group textarea {
+      height: 15rem;
+      resize: vertical;
+    }
+    .select-wrap { position: relative; }
+    .select-wrap::after {
+      content: '';
+      position: absolute;
+      right: 1.6rem;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 0;
+      height: 0;
+      border-left: 4px solid transparent;
+      border-right: 4px solid transparent;
+      border-top: 5px solid #B08D57;
+      pointer-events: none;
+    }
+    .form-submit {
+      margin-top: 1rem;
+    }
+
+    /* ── DIVIDER ─────────────────────────────────────── */
+    .res-divider {
+      border: none;
+      border-top: 1px solid #D8D2C8;
+      margin: 5.5rem 0;
+    }
+
+    /* ── CONTACT DIRECTORY ───────────────────────────── */
+    .contacts-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4rem 6rem;
+    }
+    .contact-block h3 {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: 2.2rem;
+      font-weight: 400;
+      color: #1F1810;
+      margin: 0 0 0.6rem;
+      letter-spacing: -0.01em;
+    }
+    .contact-block p {
+      font-size: 1.4rem;
+      line-height: 1.65;
+      color: #666;
+      margin: 0 0 0.5rem;
+    }
+    .contact-block a {
+      font-size: 1.4rem;
+      color: #2E5C50;
+      text-decoration: none;
+      transition: color 0.2s ease;
+    }
+    .contact-block a:hover { color: #B08D57; }
+
+    /* ── NEWSLETTER BAR ──────────────────────────────── */
+    .nl-bar {
+      background: #46503E;
+      padding: 3.2rem 8rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 3rem;
+    }
+    .nl-bar-text h3 {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: 2.6rem;
+      font-weight: 400;
+      color: #fff;
+      margin: 0 0 0.4rem;
+    }
+    .nl-bar-text p { font-size: 1.3rem; color: rgba(255,255,255,0.58); margin: 0; }
+    .nl-form { display: flex; flex-shrink: 0; }
+    .nl-input {
+      font-family: 'AnaTui Macrons', 'Jost', sans-serif;
+      font-size: 1.3rem;
+      padding: 1.05rem 1.8rem;
+      border: 1px solid rgba(255,255,255,0.28);
+      background: rgba(255,255,255,0.1);
+      color: #fff;
+      outline: none;
+      width: 24rem;
+    }
+    .nl-form.is-soon { position: relative; }
+    .nl-form.is-soon .nl-input,
+    .nl-form.is-soon .nl-submit {
+      background: rgba(255,255,255,0.06);
+      border-color: rgba(255,255,255,0.14);
+      color: rgba(255,255,255,0.25);
+      cursor: not-allowed;
+      filter: grayscale(1);
+    }
+    .nl-form.is-soon .nl-submit { border: 1px solid rgba(255,255,255,0.14); border-left: none; }
+    .nl-form.is-soon .nl-input::placeholder { color: transparent; }
+    .nl-soon-field { position: relative; display: flex; flex: 1; }
+    .nl-soon-field .nl-input { flex: 1; }
+    .nl-soon-label {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'AnaTui Macrons', 'Jost', sans-serif;
+      font-size: 1.05rem;
+      font-weight: 500;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      color: rgba(255,255,255,0.78);
+      pointer-events: none;
+    }
+    .nl-input::placeholder { color: rgba(255,255,255,0.38); }
+    .nl-input:focus { border-color: #B08D57; }
+    .nl-submit {
+      font-family: 'AnaTui Macrons', 'Jost', sans-serif;
+      font-size: 1.05rem;
+      font-weight: 500;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      background: #B08D57;
+      color: #fff;
+      border: none;
+      padding: 1.05rem 2rem;
+      cursor: pointer;
+      transition: background 0.2s ease;
+    }
+    .nl-submit:hover { background: #C9A97A; }
+
+    /* ── FOOTER NEWSLETTER ───────────────────────────── */
+    .footer-nl {
+      background: #F5F0E8;
+      padding: 6.5rem 8rem;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5rem;
+    }
+    .footer-nl h3 {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: 2.6rem;
+      font-weight: 400;
+      color: #1F1810;
+      margin: 0 0 0.8rem;
+    }
+    .footer-nl p { font-size: 1.3rem; color: #666; margin: 0 0 2.2rem; }
+    .footer-nl .nl-form { max-width: 42rem; }
+    .footer-nl .nl-input { flex: 1; width: auto; }
+    .footer-nl .nl-form.is-soon .nl-input,
+    .footer-nl .nl-form.is-soon .nl-submit {
+      background: rgba(31,24,16,0.04);
+      border-color: rgba(31,24,16,0.16);
+      color: rgba(31,24,16,0.3);
+    }
+    .footer-nl .nl-soon-label { color: rgba(31,24,16,0.62); }
+    .btn-teal {
+      display: inline-block;
+      font-family: 'AnaTui Macrons', 'Jost', sans-serif;
+      font-size: 1.05rem;
+      font-weight: 500;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: #fff;
+      background: #2E5C50;
+      border: none;
+      padding: 1rem 2.4rem;
+      text-decoration: none;
+      cursor: pointer;
+      transition: background 0.22s ease;
+    }
+    .btn-teal:hover { background: #3D7A6B; }
+
+    /* ── FOOTER ──────────────────────────────────────── */
+    footer {
+      background: #18180E;
+      padding: 5.5rem 8rem 3rem;
+    }
+    .footer-logo { height: 7.5rem; display: block; margin: 0 auto 3.5rem; }
+    .footer-nav {
+      display: flex;
+      justify-content: center;
+      gap: 3.5rem;
+      flex-wrap: wrap;
+      margin-bottom: 2.8rem;
+    }
+    .footer-nav a {
+      font-family: 'AnaTui Macrons', 'Jost', sans-serif;
+      font-size: 1.05rem;
+      font-weight: 400;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: rgba(255,255,255,0.44);
+      text-decoration: none;
+      transition: color 0.2s ease;
+    }
+    .footer-nav a:hover { color: #B08D57; }
+    .footer-social {
+      display: flex;
+      justify-content: center;
+      gap: 1.6rem;
+      margin-bottom: 3.2rem;
+    }
+    .footer-social a {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 3.8rem;
+      height: 3.8rem;
+      border: 1px solid rgba(255,255,255,0.18);
+      color: rgba(255,255,255,0.44);
+      text-decoration: none;
+      transition: border-color 0.2s ease, color 0.2s ease;
+    }
+    .footer-social a:hover { border-color: #B08D57; color: #B08D57; }
+    .footer-accreditations {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 2.4rem;
+      margin-bottom: 2.8rem;
+    }
+    .footer-accreditations img { height: 4.8rem; width: auto; object-fit: contain; }
+    .accred-link { display: block; transition: transform 0.25s ease; }
+    .accred-link img { display: block; }
+    .accred-link:hover { transform: translateY(-2px); }
+    .accred-link:hover img { opacity: 1; }
+    .accred-link:focus-visible { outline: 2px solid #B08D57; outline-offset: 4px; }
+    .accred-screen { mix-blend-mode: screen; opacity: 0.75; }
+    .accred-invert { filter: invert(1) brightness(1.1); opacity: 0.75; }
+    .footer-legal {
+      display: flex;
+      justify-content: center;
+      gap: 3rem;
+      flex-wrap: wrap;
+    }
+    .footer-legal a {
+      font-size: 1.05rem;
+      color: rgba(255,255,255,0.28);
+      text-decoration: none;
+      transition: color 0.2s ease;
+    }
+    .footer-legal a:hover { color: rgba(255,255,255,0.55); }
+
+    /* ── RESPONSIVE ──────────────────────────────────── */
+    @media (max-width: 1100px) {
+      .nav-links { gap: 2.6rem; }
+    }
+    @media (max-width: 960px) {
+      .nav-toggle { display: block; }
+      .nav-actions .btn-teal-sm { padding: 0.8rem 1.6rem; }
+      .nav-links {
+        position: fixed;
+        inset: 0;
+        left: 0;
+        transform: none;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 3.2rem;
+        background: #1F1810;
+        opacity: 0;
+        visibility: hidden;
+        transition: opacity 0.3s ease, visibility 0.3s;
+        z-index: 101;
+      }
+      .nav.open .nav-links { opacity: 1; visibility: visible; }
+      .nav-links a { font-size: 1.5rem; }
+      .nav-logo, .nav-actions { position: relative; z-index: 102; }
+      .nav-logo { height: 3.6rem; }
+    }
+    @media (max-width: 960px) {
+      .nav { padding: 1.6rem 2.4rem; }
+      .res-container { padding: 5rem 2.8rem 6rem; }
+      .form-row { grid-template-columns: 1fr; gap: 0; }
+      .form-row .form-group { margin-bottom: 2.4rem; }
+      .contacts-grid { grid-template-columns: 1fr; gap: 3rem; }
+      .nl-bar { flex-direction: column; padding: 3.5rem 3rem; text-align: center; }
+      .nl-form { width: 100%; max-width: 38rem; }
+      .nl-input { flex: 1; width: auto; }
+      .footer-nl { grid-template-columns: 1fr; padding: 5rem 3rem; }
+      footer { padding: 4.5rem 3rem 2.5rem; }
+      .footer-nav { gap: 2rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- NAV -->
+  <nav class="nav" id="site-nav" aria-label="Main navigation">
+    <a href="index.html" aria-label="AnaTui home">
+      <img src="brand_assets/AnaTui_Logo_White_Cropped.png" alt="AnaTui" class="nav-logo">
+    </a>
+    <ul class="nav-links" id="nav-links">
+      <li><a href="residence.html">Residence</a></li>
+      <li><a href="experiences.html">Experiences</a></li>
+      <li><a href="location.html">Location</a></li>
+      <li><a href="about.html">About Us</a></li>
+      <li><a href="privacy.html">Privacy</a></li>
+    </ul>
+    <div class="nav-actions">
+      <a href="inquire.html" class="btn-teal-sm">Inquire</a>
+      <button class="nav-toggle" id="nav-toggle" aria-label="Open menu" aria-expanded="false" aria-controls="nav-links">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
+  </nav>
+
+  <div class="page-wrap">
+
+    <!-- FORM CONTENT -->
+    <div class="res-container">
+      <p class="eyebrow">Inquire</p>
+      <h1 class="display-heading">Inquire About AnaTui</h1>
+      <p class="res-intro">AnaTui is available for exclusive-use stays from 1 December 2026. To inquire about availability, rates or to begin planning your stay, please complete the form below and our team will be in touch shortly.</p>
+      <p class="res-note">* indicates required fields</p>
+
+      <form class="res-form" onsubmit="return false;">
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="first-name">First Name *</label>
+            <input type="text" id="first-name" name="first_name" placeholder="First Name" required>
+          </div>
+          <div class="form-group">
+            <label for="last-name">Last Name *</label>
+            <input type="text" id="last-name" name="last_name" placeholder="Last Name" required>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="email">Email *</label>
+            <input type="email" id="email" name="email" placeholder="Email" required>
+          </div>
+          <div class="form-group">
+            <label for="phone">Phone</label>
+            <input type="tel" id="phone" name="phone" placeholder="Phone">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="arrival">Preferred Arrival *</label>
+            <input type="date" id="arrival" name="arrival" required>
+          </div>
+          <div class="form-group">
+            <label for="departure">Preferred Departure *</label>
+            <input type="date" id="departure" name="departure" required>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="guests">Number of Guests *</label>
+            <div class="select-wrap">
+              <select id="guests" name="guests" required>
+                <option value="" disabled selected>Select</option>
+                <option value="1">1 guest</option>
+                <option value="2">2 guests</option>
+                <option value="3">3 guests</option>
+                <option value="4">4 guests</option>
+                <option value="5">5 guests</option>
+                <option value="6">6 guests</option>
+                <option value="7">7 guests</option>
+                <option value="8">8 guests</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="heard">How did you hear about AnaTui?</label>
+            <div class="select-wrap">
+              <select id="heard" name="heard">
+                <option value="" disabled selected>Select</option>
+                <option>Word of mouth</option>
+                <option>Social media</option>
+                <option>Travel agent</option>
+                <option>Online search</option>
+                <option>Press / Media</option>
+                <option>Other</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="message">Message *</label>
+          <textarea id="message" name="message" placeholder="Tell us about your stay — any special occasions, preferences or questions." required></textarea>
+        </div>
+
+        <div class="form-submit">
+          <button type="submit" class="btn-outline">Submit Inquiry</button>
+        </div>
+
+      </form>
+
+      <hr class="res-divider">
+
+      <div class="contacts-grid">
+        <div class="contact-block">
+          <h3>Stay Inquiries</h3>
+          <p>For rates and availability, please inquire through this form or contact our team directly.</p>
+          <a href="mailto:reservations@anatui.co.nz">reservations@anatui.co.nz</a>
+        </div>
+        <div class="contact-block">
+          <h3>General Inquiries</h3>
+          <p>For all other inquiries, including media and partnership opportunities.</p>
+          <a href="mailto:hello@anatui.co.nz">hello@anatui.co.nz</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- NEWSLETTER BAR -->
+    <div class="nl-bar">
+      <div class="nl-bar-text">
+        <h3>Stories from above the lake</h3>
+        <p>Be the first to hear news from AnaTui and discover more of Taupō.</p>
+      </div>
+      <form class="nl-form is-soon" onsubmit="return false;" aria-disabled="true">
+        <span class="nl-soon-field">
+          <input type="email" class="nl-input" placeholder="Email address" disabled aria-label="Email address (sign-up coming soon)">
+          <span class="nl-soon-label">Coming soon</span>
+        </span>
+        <button type="submit" class="nl-submit" disabled>Sign Up</button>
+      </form>
+    </div>
+
+    <!-- FOOTER NEWSLETTER -->
+    <div class="footer-nl">
+      <div>
+        <h3>Stories from AnaTui</h3>
+        <p>Occasional notes from the residence, the lake and the people who bring each stay to life.</p>
+        <form class="nl-form is-soon" onsubmit="return false;" aria-disabled="true">
+          <span class="nl-soon-field">
+            <input type="email" class="nl-input" placeholder="Email address" disabled aria-label="Email address (sign-up coming soon)">
+            <span class="nl-soon-label">Coming soon</span>
+          </span>
+          <button type="submit" class="nl-submit" disabled>Sign Up</button>
+        </form>
+      </div>
+      <div style="display:flex; flex-direction:column; justify-content:center;">
+        <h3>Plan your stay</h3>
+        <p>We are now taking inquiries for exclusive-use stays from 1 December 2026.</p>
+        <a href="inquire.html" class="btn-teal" style="align-self:flex-start;">Inquire</a>
+      </div>
+    </div>
+
+    <!-- FOOTER -->
+    <footer>
+      <img src="brand_assets/AnaTui_Logo_White_Transparent.png" alt="AnaTui" class="footer-logo">
+      <nav class="footer-nav" aria-label="Footer navigation">
+        <a href="residence.html">Residence</a>
+        <a href="experiences.html">Experiences</a>
+        <a href="location.html">Location</a>
+        <a href="about.html">About Us</a>
+        <a href="privacy.html">Privacy</a>
+      </nav>
+      <div class="footer-social">
+        <a href="https://www.facebook.com/profile.php?id=61593792398603" target="_blank" rel="noopener noreferrer" aria-label="AnaTui on Facebook">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>
+        </a>
+        <a href="https://www.instagram.com/anatuinz/" target="_blank" rel="noopener noreferrer" aria-label="AnaTui on Instagram">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
+        </a>
+      </div>
+      <div class="footer-accreditations">
+        <a href="https://sustainabletourism.nz" target="_blank" rel="noopener noreferrer" class="accred-link"><img src="website%20images/Sustainable%20Tourism%20logo.jpg" alt="Sustainable Tourism" class="accred-screen"></a>
+        <a href="https://www.tiakinewzealand.com" target="_blank" rel="noopener noreferrer" class="accred-link"><img src="website%20images/Tiaki%20Promise%20logo%20(black).png" alt="Tiaki Promise" class="accred-invert"></a>
+      </div>
+      <div class="footer-legal">
+        <a href="#">Booking Terms &amp; Conditions</a>
+        <a href="#">Contact</a>
+        <a href="privacy.html">Privacy Policy</a>
+      </div>
+    </footer>
+
+  </div>
+
+
+  <script>
+    (() => {
+      const nav = document.getElementById('site-nav');
+      const toggle = document.getElementById('nav-toggle');
+      const setOpen = (open) => {
+        nav.classList.toggle('open', open);
+        toggle.setAttribute('aria-expanded', open);
+        toggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+        document.body.style.overflow = open ? 'hidden' : '';
+      };
+      toggle.addEventListener('click', () => setOpen(!nav.classList.contains('open')));
+      document.querySelectorAll('#nav-links a').forEach(a => a.addEventListener('click', () => setOpen(false)));
+      document.addEventListener('keydown', e => { if (e.key === 'Escape') setOpen(false); });
+    })();
+
+    // Pre-fill the message when arriving from an experience page's Inquire button
+    (() => {
+      const known = ['Taupō Fly Fishing', 'Sky to Shore', 'Peaks, Lake & Sky', 'A Taste of the Backcountry',
+                     'Heli Kai', 'AnaTui By Night', 'Our Region… Your Way'];
+      const name = new URLSearchParams(location.search).get('experience');
+      const message = document.getElementById('message');
+      if (!name || !known.includes(name) || !message || message.value) return;
+      message.value = `I'd like to inquire about the ${name} experience during my stay.\n\n`;
+    })();
+  </script>
+</body>
+</html>
